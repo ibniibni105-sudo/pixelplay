@@ -1,0 +1,2851 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PIXEL PLAY & CHOCOGIFT - Sistem Reservasi & Papan Jadwal</title>
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons via CDN -->
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+
+    <script>
+        if (window.tailwind) {
+            tailwind.config = {
+                theme: {
+                    extend: {
+                        fontFamily: {
+                            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                        },
+                        colors: {
+                            brand: {
+                                50: '#eef2ff',
+                                100: '#e0e7ff',
+                                200: '#c7d2fe',
+                                300: '#a5b4fc',
+                                400: '#818cf8',
+                                500: '#6366f1',
+                                600: '#4338ca',
+                                700: '#3730a3',
+                                800: '#272078',
+                                900: '#19144d',
+                                950: '#0f0c2e',
+                            }
+                        }
+                    }
+                }
+            };
+        }
+
+        // Helper aman untuk merender ikon Lucide tanpa error jika CDN belum termuat
+        function renderIcons() {
+            if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                window.lucide.createIcons();
+            }
+        }
+    </script>
+    <style>
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* Hilangkan spinner pada input number */
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type="number"] { -moz-appearance: textfield; }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- HEADER / NAVBAR -->
+    <header class="bg-gradient-to-r from-brand-950 via-brand-800 to-indigo-700 text-white sticky top-0 z-40 shadow-lg border-b border-indigo-400/20">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-2">
+            <!-- Brand Logo -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-white text-brand-700 flex items-center justify-center shadow-md shrink-0 relative overflow-hidden">
+                    <i data-lucide="gamepad-2" class="w-6 h-6"></i>
+                    <span class="absolute bottom-0 inset-x-0 h-1 bg-gradient-to-r from-rose-500 via-amber-400 to-emerald-400"></span>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="font-extrabold text-base sm:text-xl tracking-tight text-white leading-none">PIXEL PLAY</h1>
+                        <span class="hidden md:inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 px-2 py-0.5 rounded-full">
+                            <span id="sync-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                            <span id="sync-status-label">Local + Tab Sync</span>
+                        </span>
+                    </div>
+                    <p class="text-[11px] sm:text-xs text-indigo-200 mt-0.5">Pixel Play Room &bull; Chocogift Room</p>
+                </div>
+            </div>
+
+            <!-- Navigasi Utama -->
+            <nav class="flex items-center gap-1 sm:gap-1.5 bg-brand-950/60 p-1.5 rounded-xl border border-indigo-400/20">
+                <button id="tab-booking" onclick="switchView('booking')" class="px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all bg-white text-brand-800 shadow-sm flex items-center gap-1.5">
+                    <i data-lucide="calendar-plus" class="w-4 h-4"></i>
+                    <span>Reservasi</span>
+                </button>
+                <button id="tab-matrix" onclick="switchView('matrix')" class="px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-indigo-100 hover:bg-white/10 transition-all flex items-center gap-1.5">
+                    <i data-lucide="table-properties" class="w-4 h-4"></i>
+                    <span>Reservation Info</span>
+                </button>
+                <button id="tab-history" onclick="switchView('history')" class="px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-indigo-100 hover:bg-white/10 transition-all flex items-center gap-1.5 relative">
+                    <i data-lucide="clipboard-list" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">Riwayat</span>
+                    <span id="badge-count" class="bg-emerald-400 text-brand-950 text-[10px] font-extrabold px-1.5 py-0.2 rounded-full">0</span>
+                </button>
+            </nav>
+
+            <!-- Tombol Connect Device & Price List -->
+            <div class="hidden lg:flex items-center gap-2">
+                <button onclick="openPriceModal()" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold border border-white/15 transition flex items-center gap-1.5">
+                    <i data-lucide="tag" class="w-3.5 h-3.5 text-amber-300"></i>
+                    <span>Price List</span>
+                </button>
+                <button onclick="openSyncModal()" class="px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5">
+                    <i data-lucide="wifi" class="w-3.5 h-3.5"></i>
+                    <span>Connect Device</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- SUB-BAR INFO OPERASIONAL & MOBILE QUICK ACTIONS -->
+    <div class="bg-brand-900 text-indigo-100 text-xs border-b border-indigo-500/20">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-3">
+                <span class="flex items-center gap-1.5">
+                    <i data-lucide="clock" class="w-3.5 h-3.5 text-emerald-400"></i>
+                    <span>Operasional: <strong class="text-white">10:00 – 01:00 WIB</strong></span>
+                </span>
+                <span id="header-rate-pill" class="px-2.5 py-0.5 rounded-md font-bold text-[11px] bg-amber-400/20 text-amber-300 border border-amber-400/30">
+                    Weekend (Sabtu–Minggu)
+                </span>
+            </div>
+            <div class="flex items-center gap-2 lg:hidden">
+                <button onclick="openPriceModal()" class="px-2.5 py-1 rounded-lg bg-white/10 text-white font-semibold text-[11px] flex items-center gap-1">
+                    <i data-lucide="tag" class="w-3 h-3 text-amber-300"></i> Price List
+                </button>
+                <button onclick="openSyncModal()" class="px-2.5 py-1 rounded-lg bg-emerald-500 text-white font-bold text-[11px] flex items-center gap-1">
+                    <i data-lucide="wifi" class="w-3 h-3"></i> Sync Device
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- KONTEN UTAMA -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- ============================================================== -->
+        <!-- VIEW 1: FORMULIR RESERVASI RUANGAN                             -->
+        <!-- ============================================================== -->
+        <div id="view-booking" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            
+            <!-- KOLOM KIRI (8 KOLOM) -->
+            <div class="lg:col-span-8 space-y-6">
+
+                <!-- 1. PILIH CABANG / TEMPAT -->
+                <section class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/90 shadow-sm">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="flex items-center gap-3">
+                            <span class="w-7 h-7 rounded-lg bg-brand-600 text-white font-bold text-sm flex items-center justify-center">1</span>
+                            <div>
+                                <h2 class="text-base sm:text-lg font-bold text-slate-900">Pilih Lokasi Tempat</h2>
+                                <p class="text-xs text-slate-500">Pilih cabang Pixel Play Room atau Chocogift Room</p>
+                            </div>
+                        </div>
+                        <button type="button" onclick="switchView('matrix')" class="text-xs font-bold text-brand-600 hover:text-brand-700 bg-brand-50 px-3 py-1.5 rounded-lg border border-brand-200 transition flex items-center gap-1.5">
+                            <i data-lucide="table-properties" class="w-3.5 h-3.5"></i>
+                            <span>Cek Tabel Jadwal</span>
+                        </button>
+                    </div>
+
+                    <div id="branch-cards" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <!-- Rendered via JS -->
+                    </div>
+                </section>
+
+                <!-- 2. PILIH KATEGORI & NOMOR RUANGAN (TERMASUK STATUS PENUH & COMING SOON) -->
+                <section class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/90 shadow-sm">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                        <div class="flex items-center gap-3">
+                            <span class="w-7 h-7 rounded-lg bg-brand-600 text-white font-bold text-sm flex items-center justify-center">2</span>
+                            <div>
+                                <h2 class="text-base sm:text-lg font-bold text-slate-900">Pilih Kategori & Nomor Ruangan</h2>
+                                <p class="text-xs text-slate-500">Status ruangan diperbarui secara real-time sesuai tanggal yang dipilih</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Pilihan Paket Kategori: Reguler, VIP, VVIP -->
+                    <div id="category-cards" class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-5">
+                        <!-- Rendered via JS -->
+                    </div>
+
+                    <!-- Pilihan Nomor Ruangan Spesifik + Panel Admin Status Penuh -->
+                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-200/80">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                            <span class="text-xs font-bold uppercase tracking-wider text-slate-700">Pilih Nomor Ruangan:</span>
+                            <div class="flex flex-wrap items-center gap-3 text-[11px] font-medium text-slate-600">
+                                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Tersedia</span>
+                                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-rose-600"></span> Penuh (Full)</span>
+                                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> Coming Soon</span>
+                            </div>
+                        </div>
+
+                        <div id="room-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                            <!-- Rendered via JS -->
+                        </div>
+
+                        <!-- Panel Kontrol Kasir: Tandai Ruangan Penuh / Tersedia -->
+                        <div class="mt-4 pt-3 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2 text-xs text-slate-600">
+                                <i data-lucide="shield-alert" class="w-4 h-4 text-rose-600 shrink-0"></i>
+                                <span><strong>Kontrol Kasir:</strong> Tandai ruangan penuh seharian jika full / walk-in</span>
+                            </div>
+                            <div id="admin-full-controls" class="flex flex-wrap gap-1.5">
+                                <!-- Tombol toggle penuh per ruangan di kategori aktif -->
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 3. TANGGAL & JAM OPERASIONAL FLEKSIBEL (10:00 - 01:00) -->
+                <section class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/90 shadow-sm">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+                        <div class="flex items-center gap-3">
+                            <span class="w-7 h-7 rounded-lg bg-brand-600 text-white font-bold text-sm flex items-center justify-center">3</span>
+                            <div>
+                                <h2 class="text-base sm:text-lg font-bold text-slate-900">Pilih Tanggal & Jam Bermain</h2>
+                                <p class="text-xs text-slate-500">Jam fleksibel (10:00 – 01:00) & otomatis hitung paket hemat 3 jam</p>
+                            </div>
+                        </div>
+                        <span id="form-rate-badge" class="text-xs font-bold px-3 py-1 rounded-full bg-brand-50 text-brand-700 border border-brand-200">
+                            Tarif Weekend
+                        </span>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-12 gap-6">
+                        <!-- Kalender Mini (5 Kolom) -->
+                        <div class="md:col-span-5 bg-slate-50 p-4 rounded-xl border border-slate-200/80 self-start">
+                            <div class="flex items-center justify-between mb-3">
+                                <h3 id="cal-month-label" class="font-bold text-slate-800 text-sm">Desember 2026</h3>
+                                <div class="flex gap-1">
+                                    <button type="button" id="cal-prev" class="w-7 h-7 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 flex items-center justify-center text-slate-600 transition">
+                                        <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                    <button type="button" id="cal-next" class="w-7 h-7 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 flex items-center justify-center text-slate-600 transition">
+                                        <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-7 text-center text-[11px] font-bold text-slate-400 mb-1.5">
+                                <div>Min</div><div>Sen</div><div>Sel</div><div>Rab</div><div>Kam</div><div>Jum</div><div class="text-rose-500">Sab</div>
+                            </div>
+
+                            <div id="cal-days-grid" class="grid grid-cols-7 gap-1 text-center text-xs">
+                                <!-- Rendered via JS -->
+                            </div>
+
+                            <div class="mt-3 pt-2.5 border-t border-slate-200 text-[10px] text-slate-500 space-y-0.5">
+                                <p>&bull; <strong>Weekdays:</strong> Senin – Jumat</p>
+                                <p>&bull; <strong>Weekend:</strong> Sabtu – Minggu</p>
+                            </div>
+                        </div>
+
+                        <!-- Pengaturan Jam & Durasi Manual (7 Kolom) -->
+                        <div class="md:col-span-7 space-y-5">
+                            <!-- Jam Mulai Manual & Preset -->
+                            <div>
+                                <div class="flex items-center justify-between mb-1.5">
+                                    <label for="input-start-time" class="text-xs font-bold uppercase tracking-wider text-slate-700">Jam Mulai (10:00 – 00:30)</label>
+                                    <span class="text-[11px] text-brand-600 font-semibold">Bisa ketik jam manual</span>
+                                </div>
+
+                                <div class="flex items-center gap-3 mb-2.5">
+                                    <div class="relative flex-1">
+                                        <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-brand-600">
+                                            <i data-lucide="clock" class="w-4 h-4"></i>
+                                        </span>
+                                        <input type="time" id="input-start-time" value="14:00"
+                                            class="w-full pl-10 pr-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600 transition">
+                                    </div>
+                                    <div class="bg-brand-50 border border-brand-200 px-3.5 py-2 rounded-xl text-right shrink-0">
+                                        <span class="block text-[10px] text-slate-500 uppercase font-bold">Jam Selesai</span>
+                                        <span id="display-end-time" class="font-extrabold text-sm sm:text-base text-brand-700">15:00 WIB</span>
+                                    </div>
+                                </div>
+
+                                <!-- Tombol Jam Cepat (10:00 s/d 00:30) -->
+                                <div id="quick-time-list" class="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto p-2 bg-slate-50 rounded-xl border border-slate-200/80">
+                                    <!-- Rendered via JS -->
+                                </div>
+                            </div>
+
+                            <!-- Durasi Bermain Manual (+/- & Preset) -->
+                            <div>
+                                <div class="flex items-center justify-between mb-1.5">
+                                    <label for="input-duration" class="text-xs font-bold uppercase tracking-wider text-slate-700">Durasi Bermain (Jam)</label>
+                                    <span id="pricing-bundle-pill" class="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-md border border-emerald-200">
+                                        1x Tarif Per Jam
+                                    </span>
+                                </div>
+
+                                <div class="flex flex-wrap items-center gap-2.5">
+                                    <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200">
+                                        <button type="button" onclick="changeDuration(-1)" class="w-9 h-9 rounded-lg bg-white hover:bg-slate-50 text-slate-700 font-bold shadow-sm flex items-center justify-center transition active:scale-95">
+                                            <i data-lucide="minus" class="w-4 h-4"></i>
+                                        </button>
+                                        <input type="number" id="input-duration" min="1" max="15" value="1"
+                                            class="w-12 text-center bg-transparent font-extrabold text-base text-slate-900 focus:outline-none">
+                                        <button type="button" onclick="changeDuration(1)" class="w-9 h-9 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-bold shadow-sm flex items-center justify-center transition active:scale-95">
+                                            <i data-lucide="plus" class="w-4 h-4"></i>
+                                        </button>
+                                    </div>
+
+                                    <div class="flex flex-wrap gap-1.5">
+                                        <button type="button" onclick="setDuration(1)" class="dur-btn px-3 py-2 rounded-lg text-xs font-bold border transition">1 Jam</button>
+                                        <button type="button" onclick="setDuration(2)" class="dur-btn px-3 py-2 rounded-lg text-xs font-bold border transition">2 Jam</button>
+                                        <button type="button" onclick="setDuration(3)" class="dur-btn px-3 py-2 rounded-lg text-xs font-bold border transition">
+                                            3 Jam <span class="text-[9px] bg-amber-400 text-slate-900 px-1 rounded ml-0.5 font-extrabold">HEMAT</span>
+                                        </button>
+                                        <button type="button" onclick="setDuration(4)" class="dur-btn px-3 py-2 rounded-lg text-xs font-bold border transition">4 Jam</button>
+                                        <button type="button" onclick="setDuration(5)" class="dur-btn px-3 py-2 rounded-lg text-xs font-bold border transition">5 Jam</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Status Ketersediaan / Peringatan Penuh / Bentrok -->
+                            <div id="slot-status-banner" class="p-3.5 rounded-xl border text-xs flex items-start gap-2.5 bg-emerald-50 border-emerald-200 text-emerald-800">
+                                <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"></i>
+                                <div id="slot-status-text">Ruangan tersedia pada jam yang dipilih.</div>
+                            </div>
+
+                            <!-- Jadwal yang sudah terisi pada ruangan & tanggal ini -->
+                            <div id="room-booked-schedules" class="hidden bg-slate-50 p-3 rounded-xl border border-slate-200">
+                                <div class="text-[11px] font-bold text-slate-700 mb-1.5 flex items-center gap-1.5">
+                                    <i data-lucide="calendar-clock" class="w-3.5 h-3.5 text-rose-600"></i>
+                                    <span>Jadwal Terbooking di Ruangan & Tanggal Ini:</span>
+                                </div>
+                                <div id="room-booked-badges" class="flex flex-wrap gap-1.5"></div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 4. ADD-ON PLAYSTATION & NINTENDO MANUAL (Rp 5.000 / JAM) -->
+                <section class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/90 shadow-sm">
+                    <div class="flex items-center gap-3 mb-4">
+                        <span class="w-7 h-7 rounded-lg bg-brand-600 text-white font-bold text-sm flex items-center justify-center">4</span>
+                        <div>
+                            <h2 class="text-base sm:text-lg font-bold text-slate-900">Add-On Konsol Game (Opsional)</h2>
+                            <p class="text-xs text-slate-500">Tambah atau kurangi durasi PlayStation & Nintendo secara manual (<strong>Rp 5.000 / jam</strong>)</p>
+                        </div>
+                    </div>
+
+                    <!-- Banner Khusus VVIP -->
+                    <div id="vvip-included-banner" class="hidden mb-4 p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-center gap-3">
+                        <i data-lucide="crown" class="w-5 h-5 text-amber-600 shrink-0"></i>
+                        <div>
+                            <strong>Fasilitas Paket VVIP:</strong> PlayStation sudah <strong>GRATIS (Included)</strong> & Nintendo Switch tersedia gratis <strong>By Request</strong>!
+                        </div>
+                    </div>
+
+                    <div id="addon-controls-wrapper" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <!-- Add-On PlayStation -->
+                        <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/80 flex items-center justify-between gap-3">
+                            <div class="flex items-center gap-3">
+                                <div class="w-11 h-11 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+                                    <i data-lucide="gamepad" class="w-5 h-5"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-slate-900 text-sm">Add-On PlayStation</h4>
+                                    <p class="text-xs font-bold text-brand-600">Rp 5.000 / jam</p>
+                                    <span class="text-[10px] text-slate-400">Input manual / tombol +/-</span>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center bg-white p-1 rounded-xl border border-slate-200 shadow-sm">
+                                <button type="button" onclick="changeAddon('ps', -1)" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-700 flex items-center justify-center transition">
+                                    <i data-lucide="minus" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <input type="number" id="input-ps-hours" min="0" max="15" value="0"
+                                    class="w-10 text-center font-extrabold text-sm text-slate-900 focus:outline-none">
+                                <button type="button" onclick="changeAddon('ps', 1)" class="w-8 h-8 rounded-lg bg-brand-600 hover:bg-brand-700 text-white flex items-center justify-center transition">
+                                    <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Add-On Nintendo -->
+                        <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/80 flex items-center justify-between gap-3">
+                            <div class="flex items-center gap-3">
+                                <div class="w-11 h-11 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+                                    <i data-lucide="joystick" class="w-5 h-5"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-slate-900 text-sm">Add-On Nintendo</h4>
+                                    <p class="text-xs font-bold text-brand-600">Rp 5.000 / jam</p>
+                                    <span class="text-[10px] text-slate-400">Input manual / tombol +/-</span>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center bg-white p-1 rounded-xl border border-slate-200 shadow-sm">
+                                <button type="button" onclick="changeAddon('nintendo', -1)" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-700 flex items-center justify-center transition">
+                                    <i data-lucide="minus" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <input type="number" id="input-nintendo-hours" min="0" max="15" value="0"
+                                    class="w-10 text-center font-extrabold text-sm text-slate-900 focus:outline-none">
+                                <button type="button" onclick="changeAddon('nintendo', 1)" class="w-8 h-8 rounded-lg bg-brand-600 hover:bg-brand-700 text-white flex items-center justify-center transition">
+                                    <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 5. PESAN & KELOLA DAFTAR MENU MAKANAN / MINUMAN MANDIRI -->
+                <section class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/90 shadow-sm">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                        <div class="flex items-center gap-3">
+                            <span class="w-7 h-7 rounded-lg bg-brand-600 text-white font-bold text-sm flex items-center justify-center">5</span>
+                            <div>
+                                <h2 class="text-base sm:text-lg font-bold text-slate-900">Pesan Makanan & Minuman (Opsional)</h2>
+                                <p class="text-xs text-slate-500">Klik <strong>Edit</strong> pada item untuk ganti nama/harga atau <strong>+ Tambah Produk</strong></p>
+                            </div>
+                        </div>
+                        <button type="button" onclick="toggleFoodMenuManager(true)" id="btn-toggle-food-admin"
+                            class="text-xs font-bold text-white bg-brand-600 hover:bg-brand-700 px-3.5 py-1.5 rounded-lg shadow-sm transition flex items-center gap-1.5">
+                            <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
+                            <span>+ Tambah Produk</span>
+                        </button>
+                    </div>
+
+                    <!-- Panel Kelola Daftar Menu Sendiri (Tambah / Edit Menu) -->
+                    <div id="food-admin-panel" class="hidden mb-4 p-4 bg-brand-50/70 rounded-xl border border-brand-200 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span id="food-form-heading" class="text-xs font-extrabold uppercase tracking-wider text-brand-800">+ Tambah Produk / Menu Baru</span>
+                            <button type="button" onclick="closeFoodMenuManager()" class="text-[11px] font-bold text-slate-500 hover:text-slate-700">Tutup Panel &times;</button>
+                        </div>
+                        <input type="hidden" id="edit-food-id" value="">
+                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                            <div class="sm:col-span-5">
+                                <label class="block text-[10px] font-bold uppercase text-slate-600 mb-1">Nama Produk / Menu</label>
+                                <input type="text" id="input-food-name" placeholder="Misal: Mie Ayam, Teh Tarik..."
+                                    class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-semibold focus:outline-none focus:border-brand-600">
+                            </div>
+                            <div class="sm:col-span-4">
+                                <label class="block text-[10px] font-bold uppercase text-slate-600 mb-1">Harga (Rp)</label>
+                                <input type="number" id="input-food-price" min="0" placeholder="Misal: 15000"
+                                    class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-semibold focus:outline-none focus:border-brand-600">
+                            </div>
+                            <div class="sm:col-span-3">
+                                <label class="block text-[10px] font-bold uppercase text-slate-600 mb-1">Kategori</label>
+                                <select id="input-food-category"
+                                    class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-bold text-slate-700 focus:outline-none focus:border-brand-600">
+                                    <option value="Makanan">Makanan</option>
+                                    <option value="Minuman">Minuman</option>
+                                    <option value="Snack">Snack</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="saveCustomFoodMenu()"
+                                class="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold rounded-xl transition flex items-center gap-1.5">
+                                <i data-lucide="save" class="w-3.5 h-3.5"></i>
+                                <span id="btn-save-food-label">Simpan Produk</span>
+                            </button>
+                            <button type="button" id="btn-cancel-food-edit" onclick="resetFoodAdminForm()"
+                                class="hidden px-3 py-2 bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-bold rounded-xl transition">
+                                Batal Edit
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Filter Kategori Menu -->
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <div class="flex flex-wrap gap-1.5">
+                            <button type="button" onclick="setFoodCategoryFilter('Semua')" data-fcat="Semua" class="food-cat-tab px-2.5 py-1 rounded-lg text-[11px] font-bold bg-brand-600 text-white transition">Semua</button>
+                            <button type="button" onclick="setFoodCategoryFilter('Makanan')" data-fcat="Makanan" class="food-cat-tab px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Makanan</button>
+                            <button type="button" onclick="setFoodCategoryFilter('Minuman')" data-fcat="Minuman" class="food-cat-tab px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Minuman</button>
+                            <button type="button" onclick="setFoodCategoryFilter('Snack')" data-fcat="Snack" class="food-cat-tab px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Snack</button>
+                        </div>
+                        <button type="button" id="btn-reset-food-cart" onclick="clearFoodCart()" class="hidden text-[11px] font-bold text-rose-600 hover:underline">
+                            Reset Pesanan F&B
+                        </button>
+                    </div>
+
+                    <!-- Daftar Item Menu Makanan & Minuman -->
+                    <div id="food-menu-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-96 overflow-y-auto pr-1">
+                        <!-- Rendered via JS -->
+                    </div>
+                </section>
+
+                <!-- 6. DATA PEMESAN (WHATSAPP OPSIONAL) -->
+                <section class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/90 shadow-sm">
+                    <div class="flex items-center gap-3 mb-4">
+                        <span class="w-7 h-7 rounded-lg bg-brand-600 text-white font-bold text-sm flex items-center justify-center">6</span>
+                        <div>
+                            <h2 class="text-base sm:text-lg font-bold text-slate-900">Data Pemesan</h2>
+                            <p class="text-xs text-slate-500">Nomor WhatsApp bersifat <strong>Opsional</strong> (tidak wajib diisi)</p>
+                        </div>
+                    </div>
+
+                    <form id="booking-form" class="space-y-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label for="input-customer-name" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                                    Nama Pemesan <span class="text-rose-500">*</span>
+                                </label>
+                                <div class="relative">
+                                    <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                                        <i data-lucide="user" class="w-4 h-4"></i>
+                                    </span>
+                                    <input type="text" id="input-customer-name" required placeholder="Masukkan nama pemesan"
+                                        class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600 transition">
+                                </div>
+                            </div>
+
+                            <div>
+                                <label for="input-customer-wa" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                                    Nomor WhatsApp <span class="text-slate-400 font-medium lowercase">(Opsional)</span>
+                                </label>
+                                <div class="relative">
+                                    <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-emerald-600">
+                                        <i data-lucide="phone" class="w-4 h-4"></i>
+                                    </span>
+                                    <input type="tel" id="input-customer-wa" placeholder="081234567890 (Boleh dikosongkan)"
+                                        class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600 transition">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="input-customer-notes" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                                Catatan / Request Game <span class="text-slate-400 font-medium lowercase">(Opsional)</span>
+                            </label>
+                            <input type="text" id="input-customer-notes" placeholder="Contoh: Request Nintendo Mario Kart, FIFA, dekorasi ulang tahun, dll."
+                                class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600 transition">
+                        </div>
+                    </form>
+                </section>
+            </div>
+
+            <!-- KOLOM KANAN: RINGKASAN BOOKING REAL-TIME (4 KOLOM) -->
+            <div class="lg:col-span-4 lg:sticky lg:top-24">
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-xl shadow-slate-200/70 overflow-hidden">
+                    <div class="bg-gradient-to-r from-brand-900 to-brand-600 text-white p-5">
+                        <div class="flex items-center justify-between">
+                            <h3 class="font-extrabold text-base flex items-center gap-2">
+                                <i data-lucide="ticket" class="w-5 h-5 text-amber-300"></i>
+                                <span>Ringkasan Reservasi</span>
+                            </h3>
+                            <span id="sum-day-badge" class="text-[10px] font-extrabold uppercase bg-white/20 px-2.5 py-0.5 rounded-full">Weekend</span>
+                        </div>
+                        <p class="text-xs text-indigo-100 mt-1">Kalkulasi otomatis paket 3 jam & add-on</p>
+                    </div>
+
+                    <div class="p-5 space-y-4">
+                        <div class="pb-3.5 border-b border-slate-100">
+                            <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Lokasi & Ruangan</span>
+                            <div id="sum-branch" class="font-bold text-slate-900 text-sm mt-0.5">Pixel Play Room</div>
+                            <div class="mt-1 flex items-center gap-2">
+                                <span id="sum-room" class="text-xs font-bold px-2.5 py-0.5 rounded-md bg-brand-50 text-brand-700 border border-brand-200">REGULER - REG 1</span>
+                            </div>
+                        </div>
+
+                        <div class="pb-3.5 border-b border-slate-100 grid grid-cols-2 gap-3">
+                            <div>
+                                <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Tanggal</span>
+                                <div id="sum-date" class="font-semibold text-slate-800 text-xs mt-0.5">-</div>
+                            </div>
+                            <div>
+                                <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Jam & Durasi</span>
+                                <div id="sum-time" class="font-bold text-brand-600 text-xs mt-0.5">14:00 – 15:00 (1 Jam)</div>
+                            </div>
+                        </div>
+
+                        <div class="pb-3.5 border-b border-slate-100 space-y-2 text-xs">
+                            <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Rincian Biaya</span>
+
+                            <div class="flex justify-between items-start gap-2">
+                                <div>
+                                    <span id="sum-room-label" class="text-slate-700 font-semibold">Ruangan REGULER (1 Jam)</span>
+                                    <span id="sum-bundle-desc" class="block text-[10px] text-emerald-600 font-bold">1x Tarif Per Jam</span>
+                                </div>
+                                <span id="sum-room-cost" class="font-bold text-slate-900 shrink-0">Rp 30.000</span>
+                            </div>
+
+                            <div id="sum-ps-row" class="hidden flex justify-between items-center text-slate-600">
+                                <span id="sum-ps-label">Add-On PlayStation (0 Jam)</span>
+                                <span id="sum-ps-cost" class="font-semibold text-slate-800">Rp 0</span>
+                            </div>
+
+                            <div id="sum-nintendo-row" class="hidden flex justify-between items-center text-slate-600">
+                                <span id="sum-nintendo-label">Add-On Nintendo (0 Jam)</span>
+                                <span id="sum-nintendo-cost" class="font-semibold text-slate-800">Rp 0</span>
+                            </div>
+
+                            <div id="sum-food-row" class="hidden space-y-1">
+                                <div class="flex justify-between items-center text-slate-600">
+                                    <span id="sum-food-label">Makanan & Minuman</span>
+                                    <span id="sum-food-cost" class="font-semibold text-slate-800">Rp 0</span>
+                                </div>
+                                <div id="sum-food-items-text" class="text-[10px] text-slate-500 pl-2 border-l-2 border-brand-200 leading-snug"></div>
+                            </div>
+                        </div>
+
+                        <div class="pb-3.5 border-b border-slate-100 flex justify-between items-center text-xs">
+                            <div>
+                                <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Pemesan</span>
+                                <span id="sum-customer" class="font-bold text-slate-800">-</span>
+                            </div>
+                            <span id="sum-wa" class="text-slate-500 font-medium">Tanpa WA</span>
+                        </div>
+
+                        <div class="flex items-center justify-between pt-1">
+                            <div>
+                                <span class="text-xs font-bold text-slate-500 uppercase block">Total Estimasi</span>
+                                <span class="text-[10px] text-slate-400">Pembayaran di kasir</span>
+                            </div>
+                            <span id="sum-total" class="text-2xl font-extrabold text-brand-700">Rp 30.000</span>
+                        </div>
+
+                        <!-- Error Validasi -->
+                        <div id="form-error-box" class="hidden bg-rose-50 border border-rose-200 text-rose-700 px-3.5 py-2.5 rounded-xl text-xs flex items-start gap-2">
+                            <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0 mt-0.5"></i>
+                            <span id="form-error-msg">Pesan error</span>
+                        </div>
+
+                        <button type="button" onclick="submitReservation()"
+                            class="w-full py-3.5 px-4 bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-700 hover:to-indigo-700 active:scale-[0.99] text-white font-bold rounded-xl shadow-lg shadow-brand-600/25 transition-all flex items-center justify-center gap-2 text-sm">
+                            <span>Konfirmasi Reservasi</span>
+                            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================================================== -->
+        <!-- VIEW 2: PAPAN MATRIKS JADWAL ('RESERVATION INFO' BOARD)        -->
+        <!-- ============================================================== -->
+        <div id="view-matrix" class="hidden space-y-5">
+            <!-- Kontrol Filter Papan Matriks -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="px-2.5 py-0.5 rounded-md bg-brand-600 text-white text-[11px] font-extrabold uppercase tracking-wider">Reservation Info</span>
+                        <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">Papan Matriks Jadwal Ruangan</h2>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-1">Klik sel yang kosong (<span class="text-emerald-600 font-bold">Tersedia</span>) untuk langsung reservasi pada jam & ruangan tersebut.</p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <!-- Pilih Cabang -->
+                    <div class="flex bg-slate-100 p-1 rounded-xl border border-slate-200">
+                        <button type="button" id="matrix-btn-pixel" onclick="setMatrixBranch('pixel-play')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition bg-brand-600 text-white shadow-sm">
+                            Pixel Play Room
+                        </button>
+                        <button type="button" id="matrix-btn-choco" onclick="setMatrixBranch('chocogift')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900">
+                            Chocogift Room
+                        </button>
+                    </div>
+
+                    <!-- Pilih Tanggal Matriks -->
+                    <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-xl">
+                        <i data-lucide="calendar" class="w-4 h-4 text-brand-600"></i>
+                        <input type="date" id="matrix-date-input" onchange="onMatrixDateChange(this.value)"
+                            class="bg-transparent text-xs font-bold text-slate-800 focus:outline-none">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bar Status Ruangan & Tombol Tandai Penuh Cepat -->
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-4 text-xs">
+                    <span class="font-bold text-slate-700">Legenda:</span>
+                    <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-emerald-50 border border-emerald-300"></span> Kosong (Klik untuk Booking)</span>
+                    <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-rose-600"></span> Terbooking / Ruangan Penuh</span>
+                    <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-amber-100 border border-amber-300"></span> Coming Soon</span>
+                </div>
+                <div id="matrix-quick-full-toggles" class="flex flex-wrap items-center gap-1.5">
+                    <!-- Tombol toggle status penuh langsung dari papan matriks -->
+                </div>
+            </div>
+
+            <!-- Tabel Matriks Reservation Info (10.00 - 01.00) -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-xs border-collapse min-w-[720px]">
+                        <thead id="matrix-thead">
+                            <!-- Header kolom ruangan sesuai cabang -->
+                        </thead>
+                        <tbody id="matrix-tbody" class="divide-y divide-slate-200">
+                            <!-- Baris jam 10.00 s/d 01.00 -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================================================== -->
+        <!-- VIEW 3: RIWAYAT & DAFTAR RESERVASI AKTIF                       -->
+        <!-- ============================================================== -->
+        <div id="view-history" class="hidden space-y-6">
+            <div class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">Daftar Reservasi Aktif</h2>
+                        <span class="inline-flex items-center gap-1 text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+                            <i data-lucide="refresh-cw" class="w-3 h-3"></i>
+                            <span>Auto-Reset Harian (<span id="history-reset-date-label">-</span>)</span>
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-0.5">Kelola semua transaksi reservasi hari ini pada Pixel Play & Chocogift Room (reset otomatis setiap hari pukul 00:00, riwayat tersimpan per tanggal).</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-xl">
+                        <i data-lucide="calendar" class="w-3.5 h-3.5 text-brand-600"></i>
+                        <input type="date" id="history-date-filter" onchange="onHistoryDateChange(this.value)"
+                            class="bg-transparent text-xs font-bold text-slate-700 focus:outline-none">
+                    </div>
+                    <button type="button" id="btn-history-today" onclick="resetHistoryDateToToday()" class="px-3 py-2 bg-emerald-600 text-white border border-emerald-600 rounded-xl text-xs font-bold transition shadow-sm">
+                        Hari Ini (Aktif)
+                    </button>
+                    <select id="history-branch-filter" onchange="renderHistoryView()" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 focus:outline-none">
+                        <option value="all">Semua Lokasi</option>
+                        <option value="pixel-play">Pixel Play Room</option>
+                        <option value="chocogift">Chocogift Room</option>
+                    </select>
+                    <button onclick="switchView('booking')" class="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold rounded-xl transition flex items-center gap-1.5">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        <span>Booking Baru</span>
+                    </button>
+                </div>
+            </div>
+
+            <div id="history-cards-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                <!-- Rendered via JS -->
+            </div>
+        </div>
+
+    </main>
+
+    <!-- MODAL TIKET KONFIRMASI -->
+    <div id="modal-ticket" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/75 backdrop-blur-sm">
+        <div class="bg-white rounded-3xl max-w-md w-full overflow-hidden shadow-2xl border border-slate-200">
+            <div class="bg-gradient-to-r from-brand-900 to-brand-600 text-white p-6 text-center relative">
+                <button onclick="closeModal('modal-ticket')" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white transition">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+                <div class="w-14 h-14 bg-emerald-400 text-brand-950 rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-lg">
+                    <i data-lucide="check" class="w-7 h-7 stroke-[3]"></i>
+                </div>
+                <h3 class="text-xl font-extrabold">Reservasi Berhasil!</h3>
+                <p class="text-indigo-200 text-xs mt-1">Tunjukkan kode booking di bawah kepada kasir saat datang</p>
+            </div>
+
+            <div class="p-6">
+                <div class="bg-brand-50 border-2 border-dashed border-brand-300 rounded-2xl p-3.5 text-center mb-5">
+                    <span class="text-[10px] font-bold uppercase tracking-widest text-slate-500">Kode Booking</span>
+                    <div id="tkt-code" class="text-2xl font-extrabold text-brand-700 tracking-wider mt-0.5">PXL-00000</div>
+                </div>
+
+                <div class="space-y-2.5 text-xs border-b border-slate-100 pb-4 mb-5">
+                    <div class="flex justify-between"><span class="text-slate-500">Nama Pemesan</span><span id="tkt-name" class="font-bold text-slate-900">-</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">WhatsApp</span><span id="tkt-wa" class="font-medium text-slate-700">-</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Lokasi</span><span id="tkt-branch" class="font-bold text-slate-900">-</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Ruangan</span><span id="tkt-room" class="font-bold text-brand-600">-</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Tanggal</span><span id="tkt-date" class="font-semibold text-slate-800">-</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Jam Bermain</span><span id="tkt-time" class="font-bold text-slate-900">-</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Add-On</span><span id="tkt-addons" class="font-medium text-slate-700 text-right">-</span></div>
+                    <div class="flex justify-between items-start gap-3"><span class="text-slate-500 shrink-0">Makanan/Minuman</span><span id="tkt-food" class="font-medium text-slate-700 text-right">-</span></div>
+                    <div class="flex justify-between pt-2 border-t border-slate-100 text-sm">
+                        <span class="font-bold text-slate-700">Total Biaya</span>
+                        <span id="tkt-total" class="font-extrabold text-brand-700">-</span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <button type="button" onclick="copyTicketToClipboard()" class="py-2.5 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 transition">
+                        <i data-lucide="copy" class="w-4 h-4"></i>
+                        <span>Salin Tiket</span>
+                    </button>
+                    <button type="button" onclick="downloadTicketTxt()" class="py-2.5 px-3 bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 transition">
+                        <i data-lucide="download" class="w-4 h-4"></i>
+                        <span>Unduh (.TXT)</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL PRICE LIST RESMI -->
+    <div id="modal-pricelist" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/75 backdrop-blur-sm">
+        <div class="bg-white rounded-3xl max-w-2xl w-full overflow-hidden shadow-2xl border border-slate-200 max-h-[90vh] flex flex-col">
+            <div class="bg-gradient-to-r from-brand-900 to-brand-600 text-white p-5 flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <i data-lucide="gamepad-2" class="w-5 h-5 text-amber-300"></i>
+                    <h3 class="text-base sm:text-lg font-extrabold">Official Price List PIXEL PLAY</h3>
+                </div>
+                <button onclick="closeModal('modal-pricelist')" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white transition">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div class="p-5 sm:p-6 overflow-y-auto space-y-5 text-xs">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                    <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                        <div class="font-extrabold text-sm text-brand-700 mb-2">REGULER</div>
+                        <ul class="space-y-1.5 text-slate-600">
+                            <li>&bull; Bean Bag / Mini Sofa</li>
+                            <li>&bull; Netflix & Karaoke</li>
+                            <li>&bull; Game Board</li>
+                            <li>&bull; <strong>Max 2 Person</strong></li>
+                        </ul>
+                    </div>
+                    <div class="bg-brand-50/70 p-4 rounded-2xl border border-brand-200">
+                        <div class="font-extrabold text-sm text-brand-700 mb-2">VIP</div>
+                        <ul class="space-y-1.5 text-slate-700">
+                            <li>&bull; Sofa Bed & Full AC</li>
+                            <li>&bull; Netflix, Karaoke, Game Board</li>
+                            <li>&bull; PlayStation & Nintendo (Add On)</li>
+                            <li>&bull; <strong>Max 4 Person</strong></li>
+                        </ul>
+                    </div>
+                    <div class="bg-amber-50/70 p-4 rounded-2xl border border-amber-200">
+                        <div class="font-extrabold text-sm text-amber-800 mb-2">VVIP</div>
+                        <ul class="space-y-1.5 text-slate-700">
+                            <li>&bull; Full AC & Private Bathroom</li>
+                            <li>&bull; Netflix, Karaoke, Game Board</li>
+                            <li>&bull; <strong>PlayStation Included</strong></li>
+                            <li>&bull; Nintendo (By Request)</li>
+                            <li>&bull; <strong>Party Available</strong></li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="overflow-hidden rounded-2xl border border-slate-200">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-brand-700 text-white font-bold">
+                                <th class="p-3">Kategori Hari & Durasi</th>
+                                <th class="p-3">REG</th>
+                                <th class="p-3">VIP</th>
+                                <th class="p-3">VVIP</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-200">
+                            <tr class="bg-white">
+                                <td class="p-3 font-semibold">Weekdays (Sen–Jum) &bull; 1 Jam</td>
+                                <td class="p-3 font-bold">Rp 25.000</td>
+                                <td class="p-3 font-bold">Rp 45.000</td>
+                                <td class="p-3 font-bold">Rp 85.000</td>
+                            </tr>
+                            <tr class="bg-slate-50">
+                                <td class="p-3 font-semibold text-brand-700">Weekdays (Sen–Jum) &bull; 3 Jam</td>
+                                <td class="p-3 font-bold text-brand-700">Rp 60.000</td>
+                                <td class="p-3 font-bold text-brand-700">Rp 120.000</td>
+                                <td class="p-3 font-bold text-brand-700">Rp 220.000</td>
+                            </tr>
+                            <tr class="bg-white">
+                                <td class="p-3 font-semibold">Weekend (Sab–Min) &bull; 1 Jam</td>
+                                <td class="p-3 font-bold">Rp 30.000</td>
+                                <td class="p-3 font-bold">Rp 50.000</td>
+                                <td class="p-3 font-bold">Rp 90.000</td>
+                            </tr>
+                            <tr class="bg-slate-50">
+                                <td class="p-3 font-semibold text-brand-700">Weekend (Sab–Min) &bull; 3 Jam</td>
+                                <td class="p-3 font-bold text-brand-700">Rp 80.000</td>
+                                <td class="p-3 font-bold text-brand-700">Rp 135.000</td>
+                                <td class="p-3 font-bold text-brand-700">Rp 235.000</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="text-[11px] text-slate-500 bg-slate-100 p-3 rounded-xl">
+                    <strong>Add-On Konsol:</strong> PlayStation & Nintendo dikenakan biaya <strong>Rp 5.000 / jam</strong> (bisa ditambah/dikurangi manual).
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL CONNECT DEVICE / SINKRONISASI MULTI-PERANGKAT -->
+    <div id="modal-sync" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/75 backdrop-blur-sm">
+        <div class="bg-white rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl border border-slate-200 max-h-[90vh] flex flex-col">
+            <div class="bg-gradient-to-r from-slate-900 to-brand-800 text-white p-5 flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <i data-lucide="wifi" class="w-5 h-5 text-emerald-400"></i>
+                    <h3 class="text-base font-extrabold">Connect Device & Sinkronisasi Data</h3>
+                </div>
+                <button onclick="closeModal('modal-sync')" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white transition">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div class="p-5 sm:p-6 overflow-y-auto space-y-5 text-xs">
+                <!-- Opsi 1: Cloud Real-time Firebase -->
+                <div class="p-4 rounded-2xl border border-emerald-200 bg-emerald-50/50 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="font-extrabold text-slate-900 text-sm flex items-center gap-1.5">
+                            <i data-lucide="cloud" class="w-4 h-4 text-emerald-600"></i>
+                            <span>1. Cloud Real-Time Sync (Firebase)</span>
+                        </span>
+                        <span id="fb-conn-badge" class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-700">Belum Terhubung</span>
+                    </div>
+                    <p class="text-slate-600 leading-relaxed">
+                        Tempel konfigurasi JSON dari <strong>Firebase Project Settings</strong> Anda di bawah ini agar semua HP admin & komputer kasir sinkron otomatis secara real-time:
+                    </p>
+                    <textarea id="input-firebase-config" rows="4" placeholder='{"apiKey": "...", "authDomain": "...", "projectId": "...", "storageBucket": "...", "messagingSenderId": "...", "appId": "..."}'
+                        class="w-full p-2.5 bg-white border border-slate-300 rounded-xl font-mono text-[11px] focus:outline-none focus:border-brand-600"></textarea>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="connectFirebaseCloud()" class="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl transition">
+                            Hubungkan Cloud Sync
+                        </button>
+                        <button type="button" onclick="disconnectFirebaseCloud()" class="px-3 py-2.5 bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-bold rounded-xl transition">
+                            Putus
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Opsi 2: Transfer Cepat Antar-Perangkat (Export / Import Kode) -->
+                <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50 space-y-3">
+                    <span class="font-extrabold text-slate-900 text-sm flex items-center gap-1.5">
+                        <i data-lucide="share-2" class="w-4 h-4 text-brand-600"></i>
+                        <span>2. Transfer Instan via Kode Sync (Tanpa Akun)</span>
+                    </span>
+                    <p class="text-slate-600">
+                        Salin kode jadwal dari perangkat ini dan tempelkan ke perangkat kasir lain untuk menyamakan seluruh data reservasi & status ruangan penuh:
+                    </p>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="exportSyncCode()" class="flex-1 py-2.5 bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-xl transition flex items-center justify-center gap-1.5">
+                            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                            <span>Salin Kode Data Perangkat Ini</span>
+                        </button>
+                    </div>
+                    <div class="pt-2 border-t border-slate-200 flex gap-2">
+                        <input type="text" id="input-import-code" placeholder="Tempel kode sync dari perangkat lain..."
+                            class="flex-1 px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs focus:outline-none focus:border-brand-600">
+                        <button type="button" onclick="importSyncCode()" class="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-xl transition">
+                            Muat Data
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFIKASI -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-24 opacity-0 transition-all duration-300 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2.5 text-xs font-semibold">
+        <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400"></i>
+        <span id="toast-text">Berhasil</span>
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="bg-white border-t border-slate-200 mt-12 py-5">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-2">
+            <p>&copy; 2026 <strong>PIXEL PLAY & CHOCOGIFT ROOM</strong>. Sistem Reservasi & Jadwal Ruangan.</p>
+            <p>Operasional: 10:00 – 01:00 WIB &bull; Reguler &bull; VIP &bull; VVIP</p>
+        </div>
+    </footer>
+
+    <!-- JAVASCRIPT & FIREBASE MODULE -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Ekspos SDK Firebase ke window agar dapat dihubungkan kapan saja oleh kasir
+        window.FirebaseSDK = { initializeApp, getAuth, signInAnonymously, getFirestore, doc, setDoc, onSnapshot };
+    </script>
+
+    <script>
+        // =========================================================================
+        // 1. MASTER DATA CABANG, STRUKTUR RUANGAN & DAFTAR HARGA RESMI
+        // =========================================================================
+        const BRANCHES = [
+            {
+                id: 'pixel-play',
+                name: 'Pixel Play Room',
+                subtitle: '1 Ruangan Reguler • 4 Ruangan VIP',
+                icon: 'gamepad-2',
+                categories: {
+                    reguler: [
+                        { id: 'pp-reg-1', code: 'REG 1', name: 'Reguler 1', status: 'available' }
+                    ],
+                    vip: [
+                        { id: 'pp-vip-1', code: 'VIP 1', name: 'VIP 1', status: 'available' },
+                        { id: 'pp-vip-2', code: 'VIP 2', name: 'VIP 2', status: 'available' },
+                        { id: 'pp-vip-3', code: 'VIP 3', name: 'VIP 3', status: 'available' },
+                        { id: 'pp-vip-4', code: 'VIP 4', name: 'VIP 4', status: 'available' }
+                    ],
+                    vvip: [] // Tidak tersedia di cabang Pixel Play Room
+                }
+            },
+            {
+                id: 'chocogift',
+                name: 'Chocogift Room',
+                subtitle: '3 Reguler (2 Aktif) • 2 VIP (1 Aktif) • 1 VVIP',
+                icon: 'gift',
+                categories: {
+                    reguler: [
+                        { id: 'cg-reg-1', code: 'REG 1', name: 'Reguler 1', status: 'coming_soon' },
+                        { id: 'cg-reg-2', code: 'REG 2', name: 'Reguler 2', status: 'available' },
+                        { id: 'cg-reg-3', code: 'REG 3', name: 'Reguler 3', status: 'available' }
+                    ],
+                    vip: [
+                        { id: 'cg-vip-1', code: 'VIP 1', name: 'VIP 1', status: 'available' },
+                        { id: 'cg-vip-2', code: 'VIP 2', name: 'VIP 2', status: 'coming_soon' }
+                    ],
+                    vvip: [
+                        { id: 'cg-vvip-1', code: 'VVIP 1', name: 'VVIP 1', status: 'available' }
+                    ]
+                }
+            }
+        ];
+
+        const CATEGORY_SPECS = {
+            reguler: {
+                id: 'reguler',
+                label: 'REGULER',
+                capacity: 'Max 2 Person',
+                features: ['Bean Bag / Mini Sofa', 'Netflix & Karaoke', 'Game Board'],
+                prices: {
+                    weekday: { h1: 25000, h3: 60000 },
+                    weekend: { h1: 30000, h3: 80000 }
+                }
+            },
+            vip: {
+                id: 'vip',
+                label: 'VIP',
+                capacity: 'Max 4 Person',
+                features: ['Sofa Bed & Full AC', 'Netflix, Karaoke, Game Board', 'PS & Nintendo (Add On)'],
+                prices: {
+                    weekday: { h1: 45000, h3: 120000 },
+                    weekend: { h1: 50000, h3: 135000 }
+                }
+            },
+            vvip: {
+                id: 'vvip',
+                label: 'VVIP',
+                capacity: 'Party Available',
+                features: ['Full AC & Private Bathroom', 'PlayStation (Included)', 'Nintendo (By Request)'],
+                prices: {
+                    weekday: { h1: 85000, h3: 220000 },
+                    weekend: { h1: 90000, h3: 235000 }
+                }
+            }
+        };
+
+        const ADDON_HOURLY_PRICE = 5000;
+        const MONTHS_ID = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+        const DAYS_ID = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+
+        const DEFAULT_FOOD_MENUS = [
+            { id: 'food-1', name: 'Indomie Goreng Telur', price: 12000, category: 'Makanan' },
+            { id: 'food-2', name: 'Nasi Goreng Spesial', price: 18000, category: 'Makanan' },
+            { id: 'food-3', name: 'French Fries (Kentang Goreng)', price: 15000, category: 'Snack' },
+            { id: 'food-4', name: 'Mix Platter (Sosis & Nugget)', price: 22000, category: 'Snack' },
+            { id: 'food-5', name: 'Es Teh Manis', price: 5000, category: 'Minuman' },
+            { id: 'food-6', name: 'Es Kopi Susu Gula Aren', price: 14000, category: 'Minuman' }
+        ];
+
+        // =========================================================================
+        // 2. STATE APLIKASI & PENYIMPANAN
+        // =========================================================================
+        const nowDate = new Date();
+        nowDate.setHours(0, 0, 0, 0);
+        const TODAY_ISO = toISODate(nowDate);
+
+        let appState = {
+            branchId: 'pixel-play',
+            categoryId: 'vip',
+            roomId: 'pp-vip-2', // Default memilih VIP 2 karena VIP 1 tertanda PENUH
+            calMonth: nowDate.getMonth(),
+            calYear: nowDate.getFullYear(),
+            selectedDate: TODAY_ISO,
+            startTime: '14:00',
+            duration: 1,
+            psHours: 0,
+            nintendoHours: 0,
+            // Menu Makanan & Keranjang Pesanan F&B
+            foodMenus: [],
+            foodCart: {}, // Format: { "food-1": 2 }
+            foodCategoryFilter: 'Semua',
+            inlineEditingFoodId: null,
+            // State Matrix View
+            matrixBranchId: 'pixel-play',
+            matrixDate: TODAY_ISO,
+            // State History View
+            historyDate: TODAY_ISO,
+            // Data Persisten (Tersinkronisasi antar tab & cloud)
+            bookings: [],
+            archivedHistoryByDate: {}, // Format: { "YYYY-MM-DD": [ ...bookings ] }
+            fullRooms: {}, // Format: { "YYYY-MM-DD": ["pp-vip-1"] }
+            activeTicket: null
+        };
+
+        let cloudDb = null;
+        let cloudDocRef = null;
+        let unsubscribeCloud = null;
+
+        // =========================================================================
+        // 3. INISIALISASI SAAT HALAMAN DIMUAT
+        // =========================================================================
+        document.addEventListener('DOMContentLoaded', () => {
+            loadLocalData();
+            checkDailyHistoryReset(true);
+            setInterval(() => checkDailyHistoryReset(false), 30000);
+            setupLiveSyncListeners();
+            initEventListeners();
+
+            document.getElementById('matrix-date-input').value = appState.matrixDate;
+            const historyDateInput = document.getElementById('history-date-filter');
+            if (historyDateInput) historyDateInput.value = appState.historyDate;
+
+            renderAllViews();
+            renderIcons();
+
+            // Cek jika sebelumnya sudah tersambung Firebase Config
+            const savedFbConfig = localStorage.getItem('pixelplay_fb_config');
+            if (savedFbConfig) {
+                document.getElementById('input-firebase-config').value = savedFbConfig;
+                setTimeout(() => connectFirebaseCloud(true), 600);
+            }
+        });
+
+        function getCurrentTodayISO() {
+            const d = new Date();
+            d.setHours(0, 0, 0, 0);
+            return toISODate(d);
+        }
+
+        function archiveBookingRecord(record) {
+            if (!record || !record.date) return;
+            if (!appState.archivedHistoryByDate || typeof appState.archivedHistoryByDate !== 'object') {
+                appState.archivedHistoryByDate = {};
+            }
+            if (!Array.isArray(appState.archivedHistoryByDate[record.date])) {
+                appState.archivedHistoryByDate[record.date] = [];
+            }
+            const existingIdx = appState.archivedHistoryByDate[record.date].findIndex(item => item.code === record.code);
+            if (existingIdx !== -1) {
+                appState.archivedHistoryByDate[record.date][existingIdx] = record;
+            } else {
+                appState.archivedHistoryByDate[record.date].unshift(record);
+            }
+        }
+
+        function syncAllBookingsToArchive(bookingsList) {
+            (bookingsList || []).forEach(b => archiveBookingRecord(b));
+        }
+
+        function checkDailyHistoryReset(isInitialLoad = false) {
+            const currentDayISO = getCurrentTodayISO();
+            const lastResetDate = localStorage.getItem('pixelplay_last_reset_date_v3');
+
+            const labelEl = document.getElementById('history-reset-date-label');
+            if (labelEl) {
+                labelEl.textContent = formatReadableDate(currentDayISO);
+            }
+
+            if (lastResetDate !== currentDayISO) {
+                // Pastikan seluruh transaksi sebelumnya sudah masuk ke arsip masing-masing tanggal
+                syncAllBookingsToArchive(appState.bookings);
+
+                // Reset daftar reservasi aktif harian (simpan jadwal tanggal hari ini / mendatang jika ada)
+                appState.bookings = (appState.bookings || []).filter(b => b.date >= currentDayISO);
+                appState.selectedDate = currentDayISO;
+                appState.matrixDate = currentDayISO;
+                appState.historyDate = currentDayISO;
+
+                const matrixDateInput = document.getElementById('matrix-date-input');
+                if (matrixDateInput) matrixDateInput.value = currentDayISO;
+                const historyDateInput = document.getElementById('history-date-filter');
+                if (historyDateInput) historyDateInput.value = currentDayISO;
+
+                localStorage.setItem('pixelplay_last_reset_date_v3', currentDayISO);
+                persistData();
+                if (!isInitialLoad) {
+                    renderAllViews();
+                    showToast('Hari baru dimulai: Riwayat harian di-reset & arsip tanggal tersimpan!');
+                }
+            }
+        }
+
+        function loadLocalData() {
+            try {
+                const rawFoodMenus = localStorage.getItem('pixelplay_food_menus_v3');
+                if (rawFoodMenus) {
+                    appState.foodMenus = JSON.parse(rawFoodMenus);
+                } else {
+                    appState.foodMenus = [...DEFAULT_FOOD_MENUS];
+                    localStorage.setItem('pixelplay_food_menus_v3', JSON.stringify(appState.foodMenus));
+                }
+
+                const rawBookings = localStorage.getItem('pixelplay_bookings_v3');
+                const rawFullRooms = localStorage.getItem('pixelplay_fullrooms_v3');
+                const rawArchivedHistory = localStorage.getItem('pixelplay_archived_history_v3');
+
+                if (rawArchivedHistory) {
+                    appState.archivedHistoryByDate = JSON.parse(rawArchivedHistory) || {};
+                }
+
+                if (rawBookings && rawFullRooms) {
+                    appState.bookings = JSON.parse(rawBookings);
+                    appState.fullRooms = JSON.parse(rawFullRooms);
+                    syncAllBookingsToArchive(appState.bookings);
+                } else {
+                    // Inisialisasi Default:
+                    // 1 ruangan tertanda PENUH pada hari ini (VIP 1 di Pixel Play Room)
+                    // serta contoh jadwal terbooking agar matriks langsung informatif
+                    appState.fullRooms = {
+                        [TODAY_ISO]: ['pp-vip-1']
+                    };
+                    appState.bookings = [
+                        {
+                            code: 'PXL-10924',
+                            branchId: 'pixel-play',
+                            branchName: 'Pixel Play Room',
+                            categoryId: 'reguler',
+                            categoryName: 'REGULER',
+                            roomId: 'pp-reg-1',
+                            roomCode: 'REG 1',
+                            roomName: 'Reguler 1',
+                            date: TODAY_ISO,
+                            startTime: '16:00',
+                            endTime: '19:00',
+                            duration: 3,
+                            psHours: 0,
+                            nintendoHours: 0,
+                            foodSummaryText: '-',
+                            foodCost: 0,
+                            roomCost: isWeekend(TODAY_ISO) ? 80000 : 60000,
+                            addonCost: 0,
+                            totalCost: isWeekend(TODAY_ISO) ? 80000 : 60000,
+                            customerName: 'Andi Saputra',
+                            customerWa: '081299887766',
+                            notes: 'Paket 3 Jam',
+                            createdAt: new Date().toISOString()
+                        },
+                        {
+                            code: 'PXL-20481',
+                            branchId: 'chocogift',
+                            branchName: 'Chocogift Room',
+                            categoryId: 'vvip',
+                            categoryName: 'VVIP',
+                            roomId: 'cg-vvip-1',
+                            roomCode: 'VVIP 1',
+                            roomName: 'VVIP 1',
+                            date: TODAY_ISO,
+                            startTime: '19:00',
+                            endTime: '22:00',
+                            duration: 3,
+                            psHours: 0,
+                            nintendoHours: 0,
+                            foodSummaryText: '-',
+                            foodCost: 0,
+                            roomCost: isWeekend(TODAY_ISO) ? 235000 : 220000,
+                            addonCost: 0,
+                            totalCost: isWeekend(TODAY_ISO) ? 235000 : 220000,
+                            customerName: 'Nadia Putri',
+                            customerWa: '-',
+                            notes: 'Birthday Party + Request Nintendo',
+                            createdAt: new Date().toISOString()
+                        }
+                    ];
+                    syncAllBookingsToArchive(appState.bookings);
+                    localStorage.setItem('pixelplay_last_reset_date_v3', TODAY_ISO);
+                    persistData();
+                }
+            } catch (err) {
+                console.error('Error loading local storage:', err);
+            }
+        }
+
+        function persistData(skipCloud = false) {
+            try {
+                localStorage.setItem('pixelplay_bookings_v3', JSON.stringify(appState.bookings));
+                localStorage.setItem('pixelplay_archived_history_v3', JSON.stringify(appState.archivedHistoryByDate));
+                localStorage.setItem('pixelplay_fullrooms_v3', JSON.stringify(appState.fullRooms));
+                localStorage.setItem('pixelplay_food_menus_v3', JSON.stringify(appState.foodMenus));
+                updateHistoryBadge();
+
+                // Kirim ke Cloud Firestore jika terhubung
+                if (!skipCloud && cloudDocRef && window.FirebaseSDK) {
+                    window.FirebaseSDK.setDoc(cloudDocRef, {
+                        bookings: appState.bookings,
+                        archivedHistoryByDate: appState.archivedHistoryByDate,
+                        fullRooms: appState.fullRooms,
+                        foodMenus: appState.foodMenus,
+                        updatedAt: new Date().toISOString()
+                    }).catch(e => console.error('Cloud sync write error:', e));
+                }
+            } catch (err) {
+                console.error('Error saving data:', err);
+            }
+        }
+
+        // Sinkronisasi real-time antar tab browser pada perangkat yang sama
+        function setupLiveSyncListeners() {
+            window.addEventListener('storage', (event) => {
+                if (
+                    event.key === 'pixelplay_bookings_v3' ||
+                    event.key === 'pixelplay_archived_history_v3' ||
+                    event.key === 'pixelplay_fullrooms_v3' ||
+                    event.key === 'pixelplay_food_menus_v3'
+                ) {
+                    loadLocalData();
+                    renderAllViews();
+                    showToast('Jadwal diperbarui otomatis dari tab lain!');
+                }
+            });
+        }
+
+        function renderAllViews() {
+            renderBranchCards();
+            renderCategoryCards();
+            renderRoomGrid();
+            renderCalendar();
+            renderQuickTimeButtons();
+            renderFoodMenuGrid();
+            recalculateBooking();
+            renderMatrixBoard();
+            renderHistoryView();
+            updateHistoryBadge();
+            renderIcons();
+        }
+
+        // =========================================================================
+        // 4. CEK STATUS PENUH (FULL BOOKED) & TOGGLE KASIR
+        // =========================================================================
+        function isRoomMarkedFull(roomId, isoDate) {
+            const list = appState.fullRooms[isoDate] || [];
+            return list.includes(roomId);
+        }
+
+        function toggleRoomFullStatus(roomId, isoDate) {
+            if (!appState.fullRooms[isoDate]) {
+                appState.fullRooms[isoDate] = [];
+            }
+            const idx = appState.fullRooms[isoDate].indexOf(roomId);
+            let nowFull = false;
+            if (idx === -1) {
+                appState.fullRooms[isoDate].push(roomId);
+                nowFull = true;
+            } else {
+                appState.fullRooms[isoDate].splice(idx, 1);
+                nowFull = false;
+            }
+            persistData();
+            renderAllViews();
+            showToast(nowFull ? 'Ruangan ditandai PENUH (Full Booked).' : 'Ruangan dibuka kembali (Tersedia).');
+        }
+
+        // =========================================================================
+        // 5. RENDER CABANG, KATEGORI & RUANGAN DI FORM BOOKING
+        // =========================================================================
+        function renderBranchCards() {
+            const container = document.getElementById('branch-cards');
+            container.innerHTML = '';
+
+            BRANCHES.forEach(branch => {
+                const selected = appState.branchId === branch.id;
+                const div = document.createElement('div');
+                div.onclick = () => {
+                    appState.branchId = branch.id;
+                    const bObj = BRANCHES.find(b => b.id === branch.id);
+                    if (!bObj.categories[appState.categoryId] || bObj.categories[appState.categoryId].length === 0) {
+                        appState.categoryId = 'reguler';
+                    }
+                    autoSelectAvailableRoom();
+                    renderAllViews();
+                };
+                div.className = `cursor-pointer p-4 rounded-2xl border-2 transition-all flex items-center justify-between gap-3 ${
+                    selected ? 'border-brand-600 bg-brand-50/60 shadow-sm' : 'border-slate-200 hover:border-brand-300 bg-white'
+                }`;
+
+                div.innerHTML = `
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${
+                            selected ? 'bg-brand-600 text-white shadow-md shadow-brand-200' : 'bg-slate-100 text-slate-600'
+                        }">
+                            <i data-lucide="${branch.icon}" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-extrabold text-slate-900 text-sm sm:text-base">${branch.name}</h3>
+                            <p class="text-xs text-slate-500 mt-0.5">${branch.subtitle}</p>
+                        </div>
+                    </div>
+                    <div class="w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                        selected ? 'border-brand-600 bg-brand-600 text-white' : 'border-slate-300'
+                    }">
+                        ${selected ? '<i data-lucide="check" class="w-3.5 h-3.5"></i>' : ''}
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function renderCategoryCards() {
+            const container = document.getElementById('category-cards');
+            container.innerHTML = '';
+
+            const branch = BRANCHES.find(b => b.id === appState.branchId);
+            const weekend = isWeekend(appState.selectedDate);
+
+            ['reguler', 'vip', 'vvip'].forEach(catKey => {
+                const spec = CATEGORY_SPECS[catKey];
+                const rooms = branch.categories[catKey] || [];
+                const availableInBranch = rooms.length > 0;
+                const selected = appState.categoryId === catKey;
+                const priceSet = weekend ? spec.prices.weekend : spec.prices.weekday;
+
+                const card = document.createElement('div');
+                if (!availableInBranch) {
+                    card.className = 'p-4 rounded-2xl border border-slate-200 bg-slate-100/70 opacity-60 cursor-not-allowed flex flex-col justify-between';
+                    card.innerHTML = `
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="font-extrabold text-sm text-slate-500">${spec.label}</span>
+                                <span class="text-[10px] font-bold bg-slate-200 text-slate-500 px-2 py-0.5 rounded">Tidak Tersedia</span>
+                            </div>
+                            <p class="text-[11px] text-slate-400">Tidak tersedia di ${branch.name}.</p>
+                        </div>
+                    `;
+                } else {
+                    card.onclick = () => {
+                        appState.categoryId = catKey;
+                        autoSelectAvailableRoom();
+                        renderAllViews();
+                    };
+                    card.className = `cursor-pointer p-4 rounded-2xl border-2 transition-all flex flex-col justify-between ${
+                        selected ? 'border-brand-600 bg-brand-50/40 shadow-sm' : 'border-slate-200 hover:border-brand-300 bg-white'
+                    }`;
+
+                    const featList = spec.features.map(f =>
+                        `<li class="flex items-center gap-1.5 text-[11px] text-slate-600"><i data-lucide="check" class="w-3 h-3 text-emerald-500 shrink-0"></i><span>${f}</span></li>`
+                    ).join('');
+
+                    card.innerHTML = `
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="font-extrabold text-base ${selected ? 'text-brand-700' : 'text-slate-900'}">${spec.label}</span>
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${selected ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-600'}">${spec.capacity}</span>
+                            </div>
+                            <ul class="space-y-1 mb-3">${featList}</ul>
+                        </div>
+                        <div class="pt-2.5 border-t border-slate-100 text-xs space-y-0.5">
+                            <div class="flex justify-between">
+                                <span class="text-slate-500">1 Jam:</span>
+                                <span class="font-bold text-slate-900">${formatIDR(priceSet.h1)}</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-brand-600 font-semibold">Paket 3 Jam:</span>
+                                <span class="font-extrabold text-brand-700">${formatIDR(priceSet.h3)}</span>
+                            </div>
+                        </div>
+                    `;
+                }
+                container.appendChild(card);
+            });
+        }
+
+        function autoSelectAvailableRoom() {
+            const branch = BRANCHES.find(b => b.id === appState.branchId);
+            const rooms = branch.categories[appState.categoryId] || [];
+            const avail = rooms.find(r => r.status === 'available' && !isRoomMarkedFull(r.id, appState.selectedDate));
+            appState.roomId = avail ? avail.id : null;
+        }
+
+        function renderRoomGrid() {
+            const grid = document.getElementById('room-grid');
+            const adminControls = document.getElementById('admin-full-controls');
+            grid.innerHTML = '';
+            adminControls.innerHTML = '';
+
+            const branch = BRANCHES.find(b => b.id === appState.branchId);
+            const rooms = branch.categories[appState.categoryId] || [];
+
+            rooms.forEach(room => {
+                const isComingSoon = room.status === 'coming_soon';
+                const isFull = isRoomMarkedFull(room.id, appState.selectedDate);
+                const isSelected = appState.roomId === room.id && !isFull && !isComingSoon;
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+
+                if (isComingSoon) {
+                    btn.disabled = true;
+                    btn.className = 'p-3 rounded-xl border border-amber-200 bg-amber-50/70 text-left cursor-not-allowed opacity-85 flex flex-col justify-between';
+                    btn.innerHTML = `
+                        <div class="flex items-center justify-between w-full mb-1.5">
+                            <span class="font-bold text-xs text-slate-700">${room.name}</span>
+                            <i data-lucide="lock" class="w-3.5 h-3.5 text-amber-600"></i>
+                        </div>
+                        <span class="inline-block text-[10px] font-extrabold uppercase tracking-wider bg-amber-200 text-amber-900 px-2 py-0.5 rounded w-fit">Coming Soon</span>
+                    `;
+                } else if (isFull) {
+                    btn.disabled = true;
+                    btn.className = 'p-3 rounded-xl border-2 border-rose-300 bg-rose-50 text-left cursor-not-allowed flex flex-col justify-between relative overflow-hidden';
+                    btn.innerHTML = `
+                        <div class="flex items-center justify-between w-full mb-1.5">
+                            <span class="font-extrabold text-xs text-rose-900">${room.name}</span>
+                            <i data-lucide="ban" class="w-3.5 h-3.5 text-rose-600"></i>
+                        </div>
+                        <span class="inline-block text-[10px] font-extrabold uppercase tracking-wider bg-rose-600 text-white px-2 py-0.5 rounded w-fit shadow-sm">PENUH / FULL</span>
+                    `;
+                } else {
+                    btn.onclick = () => {
+                        appState.roomId = room.id;
+                        renderRoomGrid();
+                        recalculateBooking();
+                        renderIcons();
+                    };
+                    btn.className = `p-3 rounded-xl border-2 text-left transition-all flex flex-col justify-between ${
+                        isSelected
+                            ? 'border-brand-600 bg-brand-600 text-white shadow-md shadow-brand-200'
+                            : 'border-slate-200 bg-white hover:border-brand-400 text-slate-800'
+                    }`;
+                    btn.innerHTML = `
+                        <div class="flex items-center justify-between w-full mb-1.5">
+                            <span class="font-extrabold text-xs sm:text-sm">${room.name}</span>
+                            <i data-lucide="${isSelected ? 'check-circle-2' : 'door-open'}" class="w-4 h-4 ${isSelected ? 'text-emerald-300' : 'text-slate-400'}"></i>
+                        </div>
+                        <span class="text-[10px] font-bold ${isSelected ? 'text-indigo-100' : 'text-emerald-600'}">
+                            ${isSelected ? 'Dipilih' : 'Tersedia'}
+                        </span>
+                    `;
+                }
+                grid.appendChild(btn);
+
+                // Render Tombol Kontrol Kasir untuk Tandai Penuh (kecuali ruangan Coming Soon)
+                if (!isComingSoon) {
+                    const toggleBtn = document.createElement('button');
+                    toggleBtn.type = 'button';
+                    toggleBtn.onclick = () => toggleRoomFullStatus(room.id, appState.selectedDate);
+                    toggleBtn.className = isFull
+                        ? 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-rose-600 text-white hover:bg-rose-700 transition flex items-center gap-1'
+                        : 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white border border-slate-300 text-slate-700 hover:border-rose-400 hover:text-rose-600 transition flex items-center gap-1';
+                    toggleBtn.innerHTML = isFull
+                        ? `<i data-lucide="unlock" class="w-3 h-3"></i> Buka ${room.code}`
+                        : `<i data-lucide="ban" class="w-3 h-3"></i> Tandai ${room.code} Penuh`;
+                    adminControls.appendChild(toggleBtn);
+                }
+            });
+        }
+
+        // =========================================================================
+        // 6. KALENDER & JAM FLEKSIBEL (10:00 - 01:00)
+        // =========================================================================
+        function renderCalendar() {
+            const label = document.getElementById('cal-month-label');
+            const grid = document.getElementById('cal-days-grid');
+            label.textContent = `${MONTHS_ID[appState.calMonth]} ${appState.calYear}`;
+            grid.innerHTML = '';
+
+            const firstDayIdx = new Date(appState.calYear, appState.calMonth, 1).getDay();
+            const totalDays = new Date(appState.calYear, appState.calMonth + 1, 0).getDate();
+
+            for (let i = 0; i < firstDayIdx; i++) {
+                grid.appendChild(document.createElement('div'));
+            }
+
+            const currentToday = getCurrentTodayISO();
+            const currentNowDate = new Date();
+            currentNowDate.setHours(0, 0, 0, 0);
+
+            for (let d = 1; d <= totalDays; d++) {
+                const cellDate = new Date(appState.calYear, appState.calMonth, d);
+                const iso = toISODate(cellDate);
+                const isPast = cellDate < currentNowDate;
+                const isSelected = appState.selectedDate === iso;
+                const isToday = iso === currentToday;
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.textContent = d;
+                btn.disabled = isPast;
+
+                if (isPast) {
+                    btn.className = 'h-8 w-full rounded-lg text-slate-300 cursor-not-allowed text-xs';
+                } else if (isSelected) {
+                    btn.className = 'h-8 w-full rounded-lg bg-brand-600 text-white font-extrabold shadow-sm text-xs';
+                } else {
+                    btn.className = `h-8 w-full rounded-lg hover:bg-brand-100 hover:text-brand-700 font-semibold text-slate-700 text-xs transition ${
+                        isToday ? 'ring-1 ring-brand-500 text-brand-700 font-extrabold' : ''
+                    }`;
+                    btn.onclick = () => {
+                        appState.selectedDate = iso;
+                        // Jika ruangan terpilih ternyata ditandai penuh di tanggal baru, pilih yang tersedia
+                        if (appState.roomId && isRoomMarkedFull(appState.roomId, iso)) {
+                            autoSelectAvailableRoom();
+                        }
+                        renderAllViews();
+                    };
+                }
+                grid.appendChild(btn);
+            }
+        }
+
+        function renderQuickTimeButtons() {
+            const container = document.getElementById('quick-time-list');
+            container.innerHTML = '';
+
+            // 10:00 (600m) sampai 00:30 (1470m) kelipatan 30 menit
+            for (let m = 10 * 60; m <= 24 * 60 + 30; m += 30) {
+                const tStr = minsToTime(m);
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.textContent = tStr;
+                btn.dataset.time = tStr;
+                btn.onclick = () => {
+                    appState.startTime = tStr;
+                    document.getElementById('input-start-time').value = tStr;
+                    recalculateBooking();
+                };
+                btn.className = 'qtime-btn px-2.5 py-1 rounded-md text-[11px] font-bold border transition';
+                container.appendChild(btn);
+            }
+        }
+
+        function initEventListeners() {
+            document.getElementById('cal-prev').onclick = () => {
+                const cur = new Date();
+                if (appState.calYear === cur.getFullYear() && appState.calMonth === cur.getMonth()) return;
+                appState.calMonth--;
+                if (appState.calMonth < 0) { appState.calMonth = 11; appState.calYear--; }
+                renderCalendar();
+            };
+
+            document.getElementById('cal-next').onclick = () => {
+                appState.calMonth++;
+                if (appState.calMonth > 11) { appState.calMonth = 0; appState.calYear++; }
+                renderCalendar();
+            };
+
+            document.getElementById('input-start-time').addEventListener('change', (e) => {
+                if (e.target.value) {
+                    appState.startTime = e.target.value;
+                    recalculateBooking();
+                }
+            });
+
+            document.getElementById('input-duration').addEventListener('input', (e) => {
+                let val = parseInt(e.target.value);
+                if (isNaN(val) || val < 1) val = 1;
+                if (val > 15) val = 15;
+                appState.duration = val;
+                recalculateBooking();
+            });
+
+            document.getElementById('input-ps-hours').addEventListener('input', (e) => {
+                let val = parseInt(e.target.value);
+                if (isNaN(val) || val < 0) val = 0;
+                if (val > 15) val = 15;
+                appState.psHours = val;
+                recalculateBooking();
+            });
+
+            document.getElementById('input-nintendo-hours').addEventListener('input', (e) => {
+                let val = parseInt(e.target.value);
+                if (isNaN(val) || val < 0) val = 0;
+                if (val > 15) val = 15;
+                appState.nintendoHours = val;
+                recalculateBooking();
+            });
+
+            ['input-customer-name', 'input-customer-wa', 'input-customer-notes'].forEach(id => {
+                document.getElementById(id).addEventListener('input', () => {
+                    updateSummaryCard();
+                    document.getElementById('form-error-box').classList.add('hidden');
+                });
+            });
+        }
+
+        function changeDuration(delta) {
+            let next = Math.max(1, Math.min(15, appState.duration + delta));
+            appState.duration = next;
+            document.getElementById('input-duration').value = next;
+            recalculateBooking();
+        }
+
+        function setDuration(h) {
+            appState.duration = h;
+            document.getElementById('input-duration').value = h;
+            recalculateBooking();
+        }
+
+        function changeAddon(type, delta) {
+            if (appState.categoryId === 'vvip') return;
+            if (type === 'ps') {
+                appState.psHours = Math.max(0, Math.min(15, appState.psHours + delta));
+                document.getElementById('input-ps-hours').value = appState.psHours;
+            } else {
+                appState.nintendoHours = Math.max(0, Math.min(15, appState.nintendoHours + delta));
+                document.getElementById('input-nintendo-hours').value = appState.nintendoHours;
+            }
+            recalculateBooking();
+        }
+
+        // =========================================================================
+        // 7. KALKULASI HARGA (WEEKDAYS SEN-JUM VS WEEKEND SAB-MIN) & VALIDASI
+        // =========================================================================
+        function isWeekend(isoDate) {
+            const [y, m, d] = isoDate.split('-').map(Number);
+            const day = new Date(y, m - 1, d).getDay();
+            // Sabtu (6) dan Minggu (0) = Weekend; Senin (1) - Jumat (5) = Weekdays
+            return day === 0 || day === 6;
+        }
+
+        // Konversi "HH:MM" ke menit operasional (10:00 = 600, 00:00 = 1440, 01:00 = 1500)
+        function timeToOpMinutes(tStr) {
+            const [h, m] = tStr.split(':').map(Number);
+            let mins = h * 60 + m;
+            if (h >= 0 && h <= 2) {
+                mins += 24 * 60;
+            }
+            return mins;
+        }
+
+        function minsToTime(totalMins) {
+            const norm = totalMins % (24 * 60);
+            const h = String(Math.floor(norm / 60)).padStart(2, '0');
+            const m = String(norm % 60).padStart(2, '0');
+            return `${h}:${m}`;
+        }
+
+        function computeRoomCost(catId, hours, weekendFlag) {
+            const spec = CATEGORY_SPECS[catId];
+            const rates = weekendFlag ? spec.prices.weekend : spec.prices.weekday;
+
+            const pkg3Count = Math.floor(hours / 3);
+            const rem1Count = hours % 3;
+            const total = (pkg3Count * rates.h3) + (rem1Count * rates.h1);
+
+            let label = '';
+            if (pkg3Count > 0 && rem1Count > 0) label = `${pkg3Count}x Paket 3 Jam + ${rem1Count}x 1 Jam`;
+            else if (pkg3Count > 0) label = `${pkg3Count}x Paket Hemat 3 Jam`;
+            else label = `${rem1Count}x Tarif Per Jam`;
+
+            return { total, label };
+        }
+
+        function validateAvailability() {
+            const startM = timeToOpMinutes(appState.startTime);
+            const endM = startM + (appState.duration * 60);
+
+            if (startM < 10 * 60 || startM >= 25 * 60) {
+                return { ok: false, msg: 'Jam mulai di luar operasional (10:00 – 01:00 WIB).' };
+            }
+            if (endM > 25 * 60) {
+                return { ok: false, msg: 'Jam selesai melewati batas tutup operasional pukul 01:00 WIB.' };
+            }
+            if (!appState.roomId) {
+                return { ok: false, msg: 'Semua ruangan pada kategori ini sedang PENUH atau Coming Soon. Pilih kategori/ruangan lain.' };
+            }
+            if (isRoomMarkedFull(appState.roomId, appState.selectedDate)) {
+                return { ok: false, msg: 'Ruangan ini sedang tertanda PENUH (Full Booked) pada tanggal tersebut.' };
+            }
+
+            // Cek overlap jadwal dengan reservasi yang sudah ada
+            const sameRoomBookings = appState.bookings.filter(b => b.date === appState.selectedDate && b.roomId === appState.roomId);
+            for (const b of sameRoomBookings) {
+                const bStart = timeToOpMinutes(b.startTime);
+                const bEnd = bStart + (b.duration * 60);
+                if (startM < bEnd && endM > bStart) {
+                    return {
+                        ok: false,
+                        msg: `Jadwal bentrok! Ruangan sudah dibooking pada ${b.startTime} – ${b.endTime} WIB (${b.customerName}).`
+                    };
+                }
+            }
+
+            return { ok: true, msg: 'Ruangan tersedia dan siap dibooking pada jam ini.' };
+        }
+
+        function recalculateBooking() {
+            const weekend = isWeekend(appState.selectedDate);
+            const dayLabel = weekend ? 'Weekend (Sabtu–Minggu)' : 'Weekdays (Senin–Jumat)';
+
+            document.getElementById('header-rate-pill').textContent = dayLabel;
+            document.getElementById('form-rate-badge').textContent = `Tarif ${dayLabel}`;
+            document.getElementById('sum-day-badge').textContent = weekend ? 'Weekend' : 'Weekdays';
+
+            // Highlight tombol jam & durasi
+            document.querySelectorAll('.qtime-btn').forEach(btn => {
+                btn.className = btn.dataset.time === appState.startTime
+                    ? 'qtime-btn px-2.5 py-1 rounded-md text-[11px] font-extrabold border border-brand-600 bg-brand-600 text-white transition'
+                    : 'qtime-btn px-2.5 py-1 rounded-md text-[11px] font-semibold border border-slate-200 bg-white text-slate-600 hover:border-brand-400 transition';
+            });
+
+            document.querySelectorAll('.dur-btn').forEach(btn => {
+                const h = parseInt(btn.textContent);
+                btn.className = h === appState.duration
+                    ? 'dur-btn px-3 py-2 rounded-lg text-xs font-extrabold border border-brand-600 bg-brand-600 text-white transition'
+                    : 'dur-btn px-3 py-2 rounded-lg text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:border-brand-400 transition';
+            });
+
+            const startM = timeToOpMinutes(appState.startTime);
+            const endTimeStr = minsToTime(startM + appState.duration * 60);
+            document.getElementById('display-end-time').textContent = `${endTimeStr} WIB`;
+
+            const roomPricing = computeRoomCost(appState.categoryId, appState.duration, weekend);
+            document.getElementById('pricing-bundle-pill').textContent = roomPricing.label;
+
+            // VVIP Gratis PS & Nintendo By Request
+            const isVVIP = appState.categoryId === 'vvip';
+            const vvipBanner = document.getElementById('vvip-included-banner');
+            const addonWrap = document.getElementById('addon-controls-wrapper');
+            if (isVVIP) {
+                vvipBanner.classList.remove('hidden');
+                addonWrap.classList.add('opacity-50', 'pointer-events-none');
+                appState.psHours = 0;
+                appState.nintendoHours = 0;
+                document.getElementById('input-ps-hours').value = 0;
+                document.getElementById('input-nintendo-hours').value = 0;
+            } else {
+                vvipBanner.classList.add('hidden');
+                addonWrap.classList.remove('opacity-50', 'pointer-events-none');
+            }
+
+            // Banner status ketersediaan
+            const check = validateAvailability();
+            const banner = document.getElementById('slot-status-banner');
+            if (check.ok) {
+                banner.className = 'p-3.5 rounded-xl border text-xs flex items-start gap-2.5 bg-emerald-50 border-emerald-200 text-emerald-800';
+                banner.innerHTML = `<i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"></i><div>${check.msg}</div>`;
+            } else {
+                banner.className = 'p-3.5 rounded-xl border text-xs flex items-start gap-2.5 bg-rose-50 border-rose-200 text-rose-800';
+                banner.innerHTML = `<i data-lucide="alert-circle" class="w-4 h-4 text-rose-600 shrink-0 mt-0.5"></i><div><strong>Tidak Tersedia:</strong> ${check.msg}</div>`;
+            }
+
+            // Tampilkan daftar jam terisi untuk ruangan ini
+            const schedBox = document.getElementById('room-booked-schedules');
+            const schedBadges = document.getElementById('room-booked-badges');
+            const existing = appState.bookings.filter(b => b.date === appState.selectedDate && b.roomId === appState.roomId);
+            if (existing.length > 0) {
+                schedBox.classList.remove('hidden');
+                schedBadges.innerHTML = existing.map(b =>
+                    `<span class="px-2.5 py-1 rounded-md bg-rose-100 text-rose-800 font-bold text-[11px] border border-rose-200">
+                        ${b.startTime} – ${b.endTime} (${b.customerName})
+                    </span>`
+                ).join('');
+            } else {
+                schedBox.classList.add('hidden');
+            }
+
+            updateSummaryCard();
+            renderIcons();
+        }
+
+        function updateSummaryCard() {
+            const branch = BRANCHES.find(b => b.id === appState.branchId);
+            const spec = CATEGORY_SPECS[appState.categoryId];
+            const roomObj = (branch.categories[appState.categoryId] || []).find(r => r.id === appState.roomId);
+
+            const weekend = isWeekend(appState.selectedDate);
+            const roomPricing = computeRoomCost(appState.categoryId, appState.duration, weekend);
+
+            const startM = timeToOpMinutes(appState.startTime);
+            const endTimeStr = minsToTime(startM + appState.duration * 60);
+
+            document.getElementById('sum-branch').textContent = branch.name;
+            document.getElementById('sum-room').textContent = `${spec.label} - ${roomObj ? roomObj.name : 'Penuh / Tidak Tersedia'}`;
+            document.getElementById('sum-date').textContent = formatReadableDate(appState.selectedDate);
+            document.getElementById('sum-time').textContent = `${appState.startTime} – ${endTimeStr} (${appState.duration} Jam)`;
+
+            document.getElementById('sum-room-label').textContent = `Ruangan ${spec.label} (${appState.duration} Jam)`;
+            document.getElementById('sum-bundle-desc').textContent = roomPricing.label;
+            document.getElementById('sum-room-cost').textContent = formatIDR(roomPricing.total);
+
+            const psCost = appState.psHours * ADDON_HOURLY_PRICE;
+            const ninCost = appState.nintendoHours * ADDON_HOURLY_PRICE;
+            const foodOrder = getFoodCartSummary();
+
+            const psRow = document.getElementById('sum-ps-row');
+            if (appState.psHours > 0) {
+                psRow.classList.remove('hidden');
+                document.getElementById('sum-ps-label').textContent = `Add-On PlayStation (${appState.psHours} Jam)`;
+                document.getElementById('sum-ps-cost').textContent = formatIDR(psCost);
+            } else {
+                psRow.classList.add('hidden');
+            }
+
+            const ninRow = document.getElementById('sum-nintendo-row');
+            if (appState.nintendoHours > 0) {
+                ninRow.classList.remove('hidden');
+                document.getElementById('sum-nintendo-label').textContent = `Add-On Nintendo (${appState.nintendoHours} Jam)`;
+                document.getElementById('sum-nintendo-cost').textContent = formatIDR(ninCost);
+            } else {
+                ninRow.classList.add('hidden');
+            }
+
+            const foodRow = document.getElementById('sum-food-row');
+            if (foodOrder.totalQty > 0) {
+                foodRow.classList.remove('hidden');
+                document.getElementById('sum-food-label').textContent = `Makanan & Minuman (${foodOrder.totalQty} Item)`;
+                document.getElementById('sum-food-cost').textContent = formatIDR(foodOrder.totalCost);
+                document.getElementById('sum-food-items-text').textContent = foodOrder.summaryText;
+            } else {
+                foodRow.classList.add('hidden');
+            }
+
+            document.getElementById('sum-total').textContent = formatIDR(roomPricing.total + psCost + ninCost + foodOrder.totalCost);
+
+            const cName = document.getElementById('input-customer-name').value.trim();
+            const cWa = document.getElementById('input-customer-wa').value.trim();
+            document.getElementById('sum-customer').textContent = cName || '-';
+            document.getElementById('sum-wa').textContent = cWa || 'Tanpa WA';
+        }
+
+        // =========================================================================
+        // 7B. KELOLA & PEMESANAN MENU MAKANAN / MINUMAN MANDIRI
+        // =========================================================================
+        function toggleFoodMenuManager(forceAddNew = false) {
+            const panel = document.getElementById('food-admin-panel');
+            if (forceAddNew) {
+                resetFoodAdminForm();
+                panel.classList.remove('hidden');
+                document.getElementById('input-food-name').focus();
+            } else {
+                panel.classList.toggle('hidden');
+            }
+            renderFoodMenuGrid();
+            renderIcons();
+        }
+
+        function closeFoodMenuManager() {
+            resetFoodAdminForm();
+            document.getElementById('food-admin-panel').classList.add('hidden');
+            renderFoodMenuGrid();
+            renderIcons();
+        }
+
+        function setFoodCategoryFilter(cat) {
+            appState.foodCategoryFilter = cat;
+            document.querySelectorAll('.food-cat-tab').forEach(btn => {
+                btn.className = btn.dataset.fcat === cat
+                    ? 'food-cat-tab px-2.5 py-1 rounded-lg text-[11px] font-bold bg-brand-600 text-white transition'
+                    : 'food-cat-tab px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition';
+            });
+            renderFoodMenuGrid();
+            renderIcons();
+        }
+
+        function saveCustomFoodMenu() {
+            const editId = document.getElementById('edit-food-id').value;
+            const name = document.getElementById('input-food-name').value.trim();
+            const price = parseInt(document.getElementById('input-food-price').value, 10);
+            const category = document.getElementById('input-food-category').value;
+
+            if (!name || isNaN(price) || price < 0) {
+                showToast('Isi nama menu dan harga yang valid!');
+                return;
+            }
+
+            if (editId) {
+                const idx = appState.foodMenus.findIndex(m => m.id === editId);
+                if (idx !== -1) {
+                    appState.foodMenus[idx] = { id: editId, name, price, category };
+                    showToast(`Menu "${name}" diperbarui!`);
+                }
+            } else {
+                appState.foodMenus.push({
+                    id: 'food-' + Date.now(),
+                    name,
+                    price,
+                    category
+                });
+                showToast(`Produk "${name}" ditambahkan!`);
+            }
+
+            persistData();
+            resetFoodAdminForm();
+            renderFoodMenuGrid();
+            updateSummaryCard();
+            renderIcons();
+        }
+
+        function startInlineEditFood(foodId) {
+            appState.inlineEditingFoodId = foodId;
+            renderFoodMenuGrid();
+            renderIcons();
+            const nameEl = document.getElementById(`inline-food-name-${foodId}`);
+            if (nameEl) {
+                nameEl.focus();
+                nameEl.select();
+            }
+        }
+
+        function cancelInlineEditFood() {
+            appState.inlineEditingFoodId = null;
+            renderFoodMenuGrid();
+            renderIcons();
+        }
+
+        function saveInlineEditFood(foodId) {
+            const nameEl = document.getElementById(`inline-food-name-${foodId}`);
+            const priceEl = document.getElementById(`inline-food-price-${foodId}`);
+            const catEl = document.getElementById(`inline-food-cat-${foodId}`);
+            if (!nameEl || !priceEl || !catEl) return;
+
+            const name = nameEl.value.trim();
+            const price = parseInt(priceEl.value, 10);
+            const category = catEl.value;
+
+            if (!name || isNaN(price) || price < 0) {
+                showToast('Nama menu & harga harus valid!');
+                return;
+            }
+
+            const idx = appState.foodMenus.findIndex(m => m.id === foodId);
+            if (idx !== -1) {
+                appState.foodMenus[idx] = { id: foodId, name, price, category };
+                persistData();
+                appState.inlineEditingFoodId = null;
+                renderFoodMenuGrid();
+                updateSummaryCard();
+                renderIcons();
+                showToast(`Menu "${name}" berhasil diganti!`);
+            }
+        }
+
+        function editCustomFoodMenu(foodId) {
+            startInlineEditFood(foodId);
+        }
+
+        function deleteCustomFoodMenu(foodId) {
+            const item = appState.foodMenus.find(m => m.id === foodId);
+            if (!item) return;
+            appState.foodMenus = appState.foodMenus.filter(m => m.id !== foodId);
+            delete appState.foodCart[foodId];
+            if (appState.inlineEditingFoodId === foodId) {
+                appState.inlineEditingFoodId = null;
+            }
+            persistData();
+            renderFoodMenuGrid();
+            updateSummaryCard();
+            renderIcons();
+            showToast(`Menu "${item.name}" dihapus.`);
+        }
+
+        function resetFoodAdminForm() {
+            document.getElementById('food-form-heading').textContent = '+ Tambah Produk / Menu Baru';
+            document.getElementById('btn-save-food-label').textContent = 'Simpan Produk';
+            document.getElementById('edit-food-id').value = '';
+            document.getElementById('input-food-name').value = '';
+            document.getElementById('input-food-price').value = '';
+            document.getElementById('btn-cancel-food-edit').classList.add('hidden');
+        }
+
+        function changeFoodQty(foodId, delta) {
+            const cur = appState.foodCart[foodId] || 0;
+            const next = Math.max(0, Math.min(99, cur + delta));
+            if (next === 0) delete appState.foodCart[foodId];
+            else appState.foodCart[foodId] = next;
+            renderFoodMenuGrid();
+            updateSummaryCard();
+            renderIcons();
+        }
+
+        function setFoodQtyDirect(foodId, rawVal) {
+            let val = parseInt(rawVal, 10);
+            if (isNaN(val) || val <= 0) {
+                delete appState.foodCart[foodId];
+            } else {
+                appState.foodCart[foodId] = Math.min(99, val);
+            }
+            renderFoodMenuGrid();
+            updateSummaryCard();
+            renderIcons();
+        }
+
+        function clearFoodCart() {
+            appState.foodCart = {};
+            renderFoodMenuGrid();
+            updateSummaryCard();
+            renderIcons();
+        }
+
+        function getFoodCartSummary() {
+            let totalCost = 0;
+            let totalQty = 0;
+            const parts = [];
+
+            Object.entries(appState.foodCart).forEach(([id, qty]) => {
+                const menu = appState.foodMenus.find(m => m.id === id);
+                if (menu && qty > 0) {
+                    totalCost += menu.price * qty;
+                    totalQty += qty;
+                    parts.push(`${menu.name} (${qty}x)`);
+                }
+            });
+
+            return {
+                totalCost,
+                totalQty,
+                summaryText: parts.length > 0 ? parts.join(', ') : '-'
+            };
+        }
+
+        function escapeAttr(str) {
+            return String(str).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        function renderFoodMenuGrid() {
+            const grid = document.getElementById('food-menu-grid');
+            grid.innerHTML = '';
+
+            const filtered = appState.foodCategoryFilter === 'Semua'
+                ? appState.foodMenus
+                : appState.foodMenus.filter(m => m.category === appState.foodCategoryFilter);
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full p-6 rounded-xl border border-dashed border-slate-200 bg-slate-50 text-center text-xs text-slate-500">
+                        Belum ada daftar menu di kategori ini. Klik <strong>+ Tambah Produk</strong> untuk menambahkan menu sendiri.
+                    </div>
+                `;
+            } else {
+                filtered.forEach(item => {
+                    const qty = appState.foodCart[item.id] || 0;
+                    const isInlineEditing = appState.inlineEditingFoodId === item.id;
+                    const badgeStyle = item.category === 'Makanan'
+                        ? 'bg-amber-50 text-amber-700 border-amber-200'
+                        : item.category === 'Minuman'
+                            ? 'bg-sky-50 text-sky-700 border-sky-200'
+                            : 'bg-purple-50 text-purple-700 border-purple-200';
+
+                    const card = document.createElement('div');
+
+                    if (isInlineEditing) {
+                        card.className = 'p-3.5 rounded-xl border-2 border-brand-500 bg-brand-50/60 shadow-sm space-y-2.5';
+                        card.innerHTML = `
+                            <div class="flex items-center justify-between">
+                                <span class="text-[10px] font-extrabold uppercase tracking-wider text-brand-700">Ubah Nama / Harga Produk</span>
+                                <select id="inline-food-cat-${item.id}" class="px-2 py-0.5 bg-white border border-slate-300 rounded-md text-[10px] font-bold text-slate-700 focus:outline-none">
+                                    <option value="Makanan" ${item.category === 'Makanan' ? 'selected' : ''}>Makanan</option>
+                                    <option value="Minuman" ${item.category === 'Minuman' ? 'selected' : ''}>Minuman</option>
+                                    <option value="Snack" ${item.category === 'Snack' ? 'selected' : ''}>Snack</option>
+                                </select>
+                            </div>
+                            <div class="grid grid-cols-12 gap-2">
+                                <input type="text" id="inline-food-name-${item.id}" value="${escapeAttr(item.name)}" placeholder="Nama menu"
+                                    class="col-span-7 px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-900 focus:outline-none focus:border-brand-600">
+                                <input type="number" id="inline-food-price-${item.id}" min="0" value="${item.price}" placeholder="Harga"
+                                    class="col-span-5 px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-900 focus:outline-none focus:border-brand-600">
+                            </div>
+                            <div class="flex items-center justify-between pt-1">
+                                <button type="button" onclick="deleteCustomFoodMenu('${item.id}')" class="text-[11px] font-bold text-rose-600 hover:underline flex items-center gap-1">
+                                    <i data-lucide="trash-2" class="w-3 h-3"></i>
+                                    <span>Hapus</span>
+                                </button>
+                                <div class="flex items-center gap-1.5">
+                                    <button type="button" onclick="cancelInlineEditFood()" class="px-2.5 py-1 bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-[11px] font-bold rounded-lg transition">
+                                        Batal
+                                    </button>
+                                    <button type="button" onclick="saveInlineEditFood('${item.id}')" class="px-3 py-1 bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-bold rounded-lg transition">
+                                        Simpan
+                                    </button>
+                                </div>
+                            </div>
+                        `;
+                    } else {
+                        card.className = `p-3.5 rounded-xl border transition-all flex items-center justify-between gap-2.5 ${
+                            qty > 0 ? 'border-brand-600 bg-brand-50/40 shadow-sm' : 'border-slate-200 bg-slate-50/70'
+                        }`;
+
+                        card.innerHTML = `
+                            <div class="min-w-0 flex-1">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="inline-block text-[9px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded border ${badgeStyle}">${item.category}</span>
+                                    <button type="button" onclick="startInlineEditFood('${item.id}')" title="Ganti nama atau harga menu"
+                                        class="inline-flex items-center gap-0.5 text-[10px] font-bold text-slate-500 hover:text-brand-600 bg-white border border-slate-200 hover:border-brand-300 px-1.5 py-0.5 rounded transition">
+                                        <i data-lucide="pencil" class="w-2.5 h-2.5"></i>
+                                        <span>Edit</span>
+                                    </button>
+                                </div>
+                                <h4 onclick="startInlineEditFood('${item.id}')" title="Klik untuk ganti nama menu" class="font-bold text-slate-900 text-xs sm:text-sm truncate mt-1 cursor-pointer hover:text-brand-700">${item.name}</h4>
+                                <p class="text-xs font-extrabold text-brand-600 mt-0.5">${formatIDR(item.price)}</p>
+                            </div>
+                            <div class="flex items-center bg-white p-1 rounded-xl border border-slate-200 shadow-sm shrink-0">
+                                <button type="button" onclick="changeFoodQty('${item.id}', -1)" class="w-7 h-7 rounded-lg hover:bg-slate-100 text-slate-700 flex items-center justify-center transition">
+                                    <i data-lucide="minus" class="w-3 h-3"></i>
+                                </button>
+                                <input type="number" min="0" max="99" value="${qty}" onchange="setFoodQtyDirect('${item.id}', this.value)"
+                                    class="w-8 text-center font-extrabold text-xs text-slate-900 focus:outline-none">
+                                <button type="button" onclick="changeFoodQty('${item.id}', 1)" class="w-7 h-7 rounded-lg bg-brand-600 hover:bg-brand-700 text-white flex items-center justify-center transition">
+                                    <i data-lucide="plus" class="w-3 h-3"></i>
+                                </button>
+                            </div>
+                        `;
+                    }
+                    grid.appendChild(card);
+                });
+            }
+
+            const foodSummary = getFoodCartSummary();
+            const resetBtn = document.getElementById('btn-reset-food-cart');
+            if (foodSummary.totalQty > 0) resetBtn.classList.remove('hidden');
+            else resetBtn.classList.add('hidden');
+        }
+
+        // =========================================================================
+        // 8. SUBMIT RESERVASI & TIKET KONFIRMASI
+        // =========================================================================
+        function submitReservation() {
+            checkDailyHistoryReset(false);
+
+            const errBox = document.getElementById('form-error-box');
+            const errMsg = document.getElementById('form-error-msg');
+            errBox.classList.add('hidden');
+
+            const check = validateAvailability();
+            if (!check.ok) {
+                errMsg.textContent = check.msg;
+                errBox.classList.remove('hidden');
+                return;
+            }
+
+            const cName = document.getElementById('input-customer-name').value.trim();
+            if (!cName) {
+                document.getElementById('input-customer-name').focus();
+                errMsg.textContent = 'Nama pemesan wajib diisi.';
+                errBox.classList.remove('hidden');
+                return;
+            }
+
+            const cWa = document.getElementById('input-customer-wa').value.trim();
+            const cNotes = document.getElementById('input-customer-notes').value.trim();
+
+            const branch = BRANCHES.find(b => b.id === appState.branchId);
+            const spec = CATEGORY_SPECS[appState.categoryId];
+            const roomObj = branch.categories[appState.categoryId].find(r => r.id === appState.roomId);
+
+            const weekend = isWeekend(appState.selectedDate);
+            const roomPricing = computeRoomCost(appState.categoryId, appState.duration, weekend);
+            const addonCost = (appState.psHours + appState.nintendoHours) * ADDON_HOURLY_PRICE;
+            const foodOrder = getFoodCartSummary();
+
+            const startM = timeToOpMinutes(appState.startTime);
+            const endTimeStr = minsToTime(startM + appState.duration * 60);
+
+            const codeNum = Math.floor(10000 + Math.random() * 90000);
+            const record = {
+                code: `PXL-${codeNum}`,
+                branchId: branch.id,
+                branchName: branch.name,
+                categoryId: spec.id,
+                categoryName: spec.label,
+                roomId: roomObj.id,
+                roomCode: roomObj.code,
+                roomName: roomObj.name,
+                date: appState.selectedDate,
+                startTime: appState.startTime,
+                endTime: endTimeStr,
+                duration: appState.duration,
+                psHours: appState.psHours,
+                nintendoHours: appState.nintendoHours,
+                foodSummaryText: foodOrder.summaryText,
+                foodCost: foodOrder.totalCost,
+                roomCost: roomPricing.total,
+                addonCost: addonCost,
+                totalCost: roomPricing.total + addonCost + foodOrder.totalCost,
+                customerName: cName,
+                customerWa: cWa || '-',
+                notes: cNotes || '-',
+                createdAt: new Date().toISOString()
+            };
+
+            appState.bookings.unshift(record);
+            archiveBookingRecord(record);
+            persistData();
+
+            // Reset input form pemesan, add-on & keranjang makanan
+            document.getElementById('booking-form').reset();
+            appState.psHours = 0;
+            appState.nintendoHours = 0;
+            appState.foodCart = {};
+            document.getElementById('input-ps-hours').value = 0;
+            document.getElementById('input-nintendo-hours').value = 0;
+
+            renderAllViews();
+            openTicketModal(record);
+        }
+
+        function openTicketModal(b) {
+            appState.activeTicket = b;
+            document.getElementById('tkt-code').textContent = b.code;
+            document.getElementById('tkt-name').textContent = b.customerName;
+            document.getElementById('tkt-wa').textContent = b.customerWa;
+            document.getElementById('tkt-branch').textContent = b.branchName;
+            document.getElementById('tkt-room').textContent = `${b.categoryName} - ${b.roomName}`;
+            document.getElementById('tkt-date').textContent = formatReadableDate(b.date);
+            document.getElementById('tkt-time').textContent = `${b.startTime} – ${b.endTime} WIB (${b.duration} Jam)`;
+
+            let addons = [];
+            if (b.categoryId === 'vvip') addons.push('PS Included (Gratis)');
+            else {
+                if (b.psHours > 0) addons.push(`PS (${b.psHours} Jam)`);
+                if (b.nintendoHours > 0) addons.push(`Nintendo (${b.nintendoHours} Jam)`);
+            }
+            document.getElementById('tkt-addons').textContent = addons.length ? addons.join(', ') : 'Tidak ada';
+            document.getElementById('tkt-food').textContent = (b.foodSummaryText && b.foodSummaryText !== '-')
+                ? `${b.foodSummaryText} (${formatIDR(b.foodCost || 0)})`
+                : 'Tidak ada';
+            document.getElementById('tkt-total').textContent = formatIDR(b.totalCost);
+
+            const modal = document.getElementById('modal-ticket');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            renderIcons();
+        }
+
+        function buildTicketPlainText(b) {
+            let addons = [];
+            if (b.categoryId === 'vvip') addons.push('PlayStation Included');
+            else {
+                if (b.psHours > 0) addons.push(`PlayStation (${b.psHours} Jam)`);
+                if (b.nintendoHours > 0) addons.push(`Nintendo (${b.nintendoHours} Jam)`);
+            }
+            const foodLine = (b.foodSummaryText && b.foodSummaryText !== '-')
+                ? `${b.foodSummaryText} (${formatIDR(b.foodCost || 0)})`
+                : '-';
+            return `========================================
+      TIKET RESERVASI PIXEL PLAY
+========================================
+Kode Booking : ${b.code}
+Lokasi       : ${b.branchName}
+Ruangan      : ${b.categoryName} - ${b.roomName}
+Tanggal      : ${formatReadableDate(b.date)}
+Jam Main     : ${b.startTime} - ${b.endTime} WIB (${b.duration} Jam)
+Add-On       : ${addons.length ? addons.join(', ') : '-'}
+F&B Menu     : ${foodLine}
+
+Nama Pemesan : ${b.customerName}
+WhatsApp     : ${b.customerWa}
+Catatan      : ${b.notes}
+----------------------------------------
+TOTAL BIAYA  : ${formatIDR(b.totalCost)}
+========================================
+Operasional: 10:00 - 01:00 WIB`;
+        }
+
+        function copyTicketToClipboard() {
+            if (!appState.activeTicket) return;
+            const txt = buildTicketPlainText(appState.activeTicket);
+            const ta = document.createElement('textarea');
+            ta.value = txt;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            showToast('Tiket reservasi disalin!');
+        }
+
+        function downloadTicketTxt() {
+            if (!appState.activeTicket) return;
+            const txt = buildTicketPlainText(appState.activeTicket);
+            const blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Tiket-${appState.activeTicket.code}.txt`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('Mengunduh file tiket...');
+        }
+
+        // =========================================================================
+        // 9. PAPAN MATRIKS JADWAL ('RESERVATION INFO' BOARD)
+        // =========================================================================
+        function setMatrixBranch(branchId) {
+            appState.matrixBranchId = branchId;
+            document.getElementById('matrix-btn-pixel').className = branchId === 'pixel-play'
+                ? 'px-3.5 py-1.5 rounded-lg text-xs font-bold transition bg-brand-600 text-white shadow-sm'
+                : 'px-3.5 py-1.5 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900';
+            document.getElementById('matrix-btn-choco').className = branchId === 'chocogift'
+                ? 'px-3.5 py-1.5 rounded-lg text-xs font-bold transition bg-brand-600 text-white shadow-sm'
+                : 'px-3.5 py-1.5 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900';
+            renderMatrixBoard();
+            renderIcons();
+        }
+
+        function onMatrixDateChange(val) {
+            if (!val) return;
+            appState.matrixDate = val;
+            renderMatrixBoard();
+            renderIcons();
+        }
+
+        function getFlattenedBranchRooms(branchId) {
+            const branch = BRANCHES.find(b => b.id === branchId);
+            const list = [];
+            ['reguler', 'vip', 'vvip'].forEach(catKey => {
+                (branch.categories[catKey] || []).forEach(r => {
+                    list.push({ ...r, categoryId: catKey, categoryLabel: CATEGORY_SPECS[catKey].label });
+                });
+            });
+            return list;
+        }
+
+        function renderMatrixBoard() {
+            const thead = document.getElementById('matrix-thead');
+            const tbody = document.getElementById('matrix-tbody');
+            const quickToggles = document.getElementById('matrix-quick-full-toggles');
+
+            const rooms = getFlattenedBranchRooms(appState.matrixBranchId);
+            const dateStr = appState.matrixDate;
+
+            // Render tombol cepat Tandai Penuh di atas tabel
+            quickToggles.innerHTML = '<span class="text-[11px] font-bold text-slate-500 mr-1">Set Penuh:</span>';
+            rooms.forEach(r => {
+                if (r.status === 'coming_soon') return;
+                const full = isRoomMarkedFull(r.id, dateStr);
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.onclick = () => toggleRoomFullStatus(r.id, dateStr);
+                btn.className = full
+                    ? 'px-2 py-1 rounded-md text-[10px] font-extrabold bg-rose-600 text-white hover:bg-rose-700 transition'
+                    : 'px-2 py-1 rounded-md text-[10px] font-bold bg-slate-100 text-slate-700 hover:bg-rose-100 hover:text-rose-700 transition';
+                btn.textContent = full ? `${r.code} (PENUH)` : r.code;
+                quickToggles.appendChild(btn);
+            });
+
+            // Header Tabel
+            let headCols = `<th class="p-3 bg-brand-900 text-white font-extrabold text-center w-24 border-r border-brand-700 sticky left-0 z-10">JAM</th>`;
+            rooms.forEach(r => {
+                const isCS = r.status === 'coming_soon';
+                const isFull = isRoomMarkedFull(r.id, dateStr);
+                let subBadge = '';
+                if (isCS) subBadge = `<span class="block text-[9px] font-extrabold bg-amber-400 text-slate-900 px-1.5 py-0.2 rounded mt-1 w-fit mx-auto">COMING SOON</span>`;
+                else if (isFull) subBadge = `<span class="block text-[9px] font-extrabold bg-rose-500 text-white px-1.5 py-0.2 rounded mt-1 w-fit mx-auto">PENUH / FULL</span>`;
+                else subBadge = `<span class="block text-[9px] font-medium text-indigo-200 mt-0.5">${r.categoryLabel}</span>`;
+
+                headCols += `
+                    <th class="p-3 bg-brand-800 text-white font-extrabold text-center border-r border-brand-700 min-w-[125px]">
+                        <div class="text-xs sm:text-sm">${r.code}</div>
+                        ${subBadge}
+                    </th>
+                `;
+            });
+            thead.innerHTML = `<tr>${headCols}</tr>`;
+
+            // Baris Jam: 10.00 sampai 01.00 (16 slot per jam)
+            tbody.innerHTML = '';
+            const dayBookings = appState.bookings.filter(b => b.date === dateStr && b.branchId === appState.matrixBranchId);
+
+            for (let hour = 10; hour <= 25; hour++) {
+                const slotStartMins = hour * 60;
+                const slotEndMins = (hour + 1) * 60;
+                const displayHour = `${String(hour % 24).padStart(2, '0')}.00`;
+                const isoHour = `${String(hour % 24).padStart(2, '0')}:00`;
+
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50/60';
+
+                let rowHtml = `<td class="p-2.5 text-center font-extrabold text-slate-800 bg-slate-100 border-r border-slate-200 sticky left-0 z-10">${displayHour}</td>`;
+
+                rooms.forEach(r => {
+                    if (r.status === 'coming_soon') {
+                        rowHtml += `
+                            <td class="p-2 text-center bg-amber-50/70 border-r border-slate-200 text-amber-700 font-bold text-[10px]">
+                                COMING SOON
+                            </td>
+                        `;
+                        return;
+                    }
+
+                    if (isRoomMarkedFull(r.id, dateStr)) {
+                        rowHtml += `
+                            <td class="p-2 text-center bg-rose-600 text-white border-r border-rose-700 font-extrabold text-[10px] tracking-wide">
+                                PENUH
+                            </td>
+                        `;
+                        return;
+                    }
+
+                    // Cek apakah ada booking di jam ini untuk ruangan r.id
+                    const matched = dayBookings.find(b => {
+                        if (b.roomId !== r.id) return false;
+                        const bStart = timeToOpMinutes(b.startTime);
+                        const bEnd = bStart + (b.duration * 60);
+                        return slotStartMins < bEnd && slotEndMins > bStart;
+                    });
+
+                    if (matched) {
+                        rowHtml += `
+                            <td class="p-2 text-center bg-rose-100 border-r border-slate-200 text-rose-900">
+                                <div class="font-extrabold text-[11px] truncate">${matched.customerName}</div>
+                                <div class="text-[9px] font-semibold text-rose-700">${matched.startTime}–${matched.endTime}</div>
+                            </td>
+                        `;
+                    } else {
+                        rowHtml += `
+                            <td onclick="quickBookFromMatrix('${appState.matrixBranchId}', '${r.categoryId}', '${r.id}', '${dateStr}', '${isoHour}')"
+                                title="Klik untuk reservasi ${r.name} jam ${isoHour}"
+                                class="p-2 text-center bg-emerald-50/40 hover:bg-emerald-100 cursor-pointer border-r border-slate-200 text-emerald-700 transition group">
+                                <span class="text-[10px] font-semibold opacity-70 group-hover:opacity-100">+ Tersedia</span>
+                            </td>
+                        `;
+                    }
+                });
+
+                tr.innerHTML = rowHtml;
+                tbody.appendChild(tr);
+            }
+        }
+
+        function quickBookFromMatrix(branchId, categoryId, roomId, dateStr, timeStr) {
+            appState.branchId = branchId;
+            appState.categoryId = categoryId;
+            appState.roomId = roomId;
+            appState.selectedDate = dateStr;
+            appState.startTime = timeStr;
+            document.getElementById('input-start-time').value = timeStr;
+
+            switchView('booking');
+            renderAllViews();
+            showToast(`Memilih ${timeStr} WIB — Silakan lengkapi nama pemesan.`);
+        }
+
+        // =========================================================================
+        // 10. RIWAYAT RESERVASI (AUTO-RESET HARIAN & ARSIP PER TANGGAL)
+        // =========================================================================
+        function switchView(viewName) {
+            const views = {
+                booking: document.getElementById('view-booking'),
+                matrix: document.getElementById('view-matrix'),
+                history: document.getElementById('view-history')
+            };
+            const tabs = {
+                booking: document.getElementById('tab-booking'),
+                matrix: document.getElementById('tab-matrix'),
+                history: document.getElementById('tab-history')
+            };
+
+            Object.keys(views).forEach(k => {
+                if (k === viewName) {
+                    views[k].classList.remove('hidden');
+                    tabs[k].className = 'px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all bg-white text-brand-800 shadow-sm flex items-center gap-1.5 relative';
+                } else {
+                    views[k].classList.add('hidden');
+                    tabs[k].className = 'px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-indigo-100 hover:bg-white/10 transition-all flex items-center gap-1.5 relative';
+                }
+            });
+
+            if (viewName === 'matrix') renderMatrixBoard();
+            if (viewName === 'history') renderHistoryView();
+            renderIcons();
+        }
+
+        function updateHistoryBadge() {
+            const currentDayISO = getCurrentTodayISO();
+            const todayActiveCount = appState.bookings.filter(b => b.date === currentDayISO).length;
+            document.getElementById('badge-count').textContent = todayActiveCount;
+        }
+
+        function onHistoryDateChange(val) {
+            if (!val) return;
+            appState.historyDate = val;
+            renderHistoryView();
+        }
+
+        function resetHistoryDateToToday() {
+            const currentDayISO = getCurrentTodayISO();
+            appState.historyDate = currentDayISO;
+            const historyDateInput = document.getElementById('history-date-filter');
+            if (historyDateInput) historyDateInput.value = currentDayISO;
+            renderHistoryView();
+        }
+
+        function renderHistoryView() {
+            const grid = document.getElementById('history-cards-grid');
+            const filter = document.getElementById('history-branch-filter').value;
+            const currentDayISO = getCurrentTodayISO();
+            const targetDate = appState.historyDate || currentDayISO;
+            const isTodayView = targetDate === currentDayISO;
+
+            const historyDateInput = document.getElementById('history-date-filter');
+            if (historyDateInput && historyDateInput.value !== targetDate) {
+                historyDateInput.value = targetDate;
+            }
+
+            const todayBtn = document.getElementById('btn-history-today');
+            if (todayBtn) {
+                todayBtn.className = isTodayView
+                    ? 'px-3 py-2 bg-emerald-600 text-white border border-emerald-600 rounded-xl text-xs font-bold transition shadow-sm'
+                    : 'px-3 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-xl text-xs font-bold transition';
+                todayBtn.textContent = isTodayView ? 'Hari Ini (Aktif)' : 'Kembali ke Hari Ini';
+            }
+
+            grid.innerHTML = '';
+
+            // Gabungkan sumber data aktif & arsip pada tanggal terpilih tanpa duplikasi kode
+            const activeForDate = appState.bookings.filter(b => b.date === targetDate);
+            const archivedForDate = (appState.archivedHistoryByDate && Array.isArray(appState.archivedHistoryByDate[targetDate]))
+                ? appState.archivedHistoryByDate[targetDate]
+                : [];
+
+            const mergedByCode = new Map();
+            archivedForDate.forEach(item => mergedByCode.set(item.code, item));
+            activeForDate.forEach(item => mergedByCode.set(item.code, item));
+
+            const dateRecords = Array.from(mergedByCode.values());
+            const list = filter === 'all' ? dateRecords : dateRecords.filter(b => b.branchId === filter);
+
+            if (list.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full bg-white p-12 rounded-2xl border border-slate-200 text-center">
+                        <h3 class="font-extrabold text-slate-800 text-base">Belum Ada Data Reservasi</h3>
+                        <p class="text-xs text-slate-500 mt-1 mb-4">Tidak ada riwayat reservasi pada tanggal <strong>${formatReadableDate(targetDate)}</strong>.</p>
+                        <button onclick="switchView('booking')" class="px-5 py-2.5 bg-brand-600 text-white text-xs font-bold rounded-xl">Buat Reservasi</button>
+                    </div>
+                `;
+                return;
+            }
+
+            list.forEach(b => {
+                const card = document.createElement('div');
+                card.className = 'bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between';
+
+                let addonTags = '';
+                if (b.psHours > 0 || b.nintendoHours > 0 || (b.foodSummaryText && b.foodSummaryText !== '-')) {
+                    addonTags = `<div class="mt-2 flex flex-wrap gap-1">
+                        ${b.psHours > 0 ? `<span class="text-[10px] font-bold bg-blue-50 text-blue-700 px-2 py-0.5 rounded border border-blue-200">+PS ${b.psHours} Jam</span>` : ''}
+                        ${b.nintendoHours > 0 ? `<span class="text-[10px] font-bold bg-rose-50 text-rose-700 px-2 py-0.5 rounded border border-rose-200">+Nintendo ${b.nintendoHours} Jam</span>` : ''}
+                        ${(b.foodSummaryText && b.foodSummaryText !== '-') ? `<span class="text-[10px] font-bold bg-amber-50 text-amber-800 px-2 py-0.5 rounded border border-amber-200">F&B: ${b.foodSummaryText}</span>` : ''}
+                    </div>`;
+                }
+
+                card.innerHTML = `
+                    <div>
+                        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                            <span class="font-extrabold text-xs px-2.5 py-1 rounded-md bg-brand-50 text-brand-700 border border-brand-200">${b.code}</span>
+                            <span class="text-[11px] font-bold text-slate-500">${b.branchName}</span>
+                        </div>
+                        <div class="mt-3">
+                            <h4 class="font-extrabold text-slate-900 text-base">${b.categoryName} - ${b.roomName}</h4>
+                            <p class="text-xs text-slate-600 mt-1">Pemesan: <strong>${b.customerName}</strong> ${b.customerWa !== '-' ? `(${b.customerWa})` : ''}</p>
+                            ${addonTags}
+                        </div>
+                        <div class="mt-3.5 bg-slate-50 p-3 rounded-xl grid grid-cols-2 gap-2 text-xs border border-slate-100">
+                            <div>
+                                <span class="text-[10px] text-slate-400 uppercase font-bold block">Tanggal</span>
+                                <span class="font-bold text-slate-800">${formatReadableDate(b.date)}</span>
+                            </div>
+                            <div>
+                                <span class="text-[10px] text-slate-400 uppercase font-bold block">Jam Main</span>
+                                <span class="font-extrabold text-brand-600">${b.startTime} – ${b.endTime} (${b.duration}j)</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+                        <span class="font-extrabold text-slate-900 text-base">${formatIDR(b.totalCost)}</span>
+                        <div class="flex items-center gap-1.5">
+                            <button onclick='openTicketModal(${JSON.stringify(b).replace(/'/g, "&#39;")})' class="px-3 py-1.5 bg-brand-50 hover:bg-brand-100 text-brand-700 rounded-lg text-xs font-bold transition">Tiket</button>
+                            <button onclick="deleteBookingByCode('${b.code}', '${b.date}')" title="Hapus Jadwal" class="px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-lg text-xs font-bold transition">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+            renderIcons();
+        }
+
+        function deleteBookingByCode(code, dateStr) {
+            if (!code) return;
+            const activeIdx = appState.bookings.findIndex(item => item.code === code);
+            if (activeIdx !== -1) {
+                appState.bookings.splice(activeIdx, 1);
+            }
+            if (dateStr && appState.archivedHistoryByDate && Array.isArray(appState.archivedHistoryByDate[dateStr])) {
+                appState.archivedHistoryByDate[dateStr] = appState.archivedHistoryByDate[dateStr].filter(item => item.code !== code);
+                if (appState.archivedHistoryByDate[dateStr].length === 0) {
+                    delete appState.archivedHistoryByDate[dateStr];
+                }
+            }
+            persistData();
+            renderAllViews();
+            showToast(`Reservasi ${code} dihapus.`);
+        }
+
+        function deleteBooking(index) {
+            if (index < 0 || index >= appState.bookings.length) return;
+            const removed = appState.bookings[index];
+            deleteBookingByCode(removed.code, removed.date);
+        }
+
+        function openPriceModal() {
+            const m = document.getElementById('modal-pricelist');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+            renderIcons();
+        }
+
+        function openSyncModal() {
+            const m = document.getElementById('modal-sync');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+            renderIcons();
+        }
+
+        function closeModal(id) {
+            const m = document.getElementById(id);
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+
+        // =========================================================================
+        // 11. SINKRONISASI MULTI-DEVICE (FIREBASE CLOUD & EXPORT/IMPORT KODE)
+        // =========================================================================
+        async function connectFirebaseCloud(silent = false) {
+            const raw = document.getElementById('input-firebase-config').value.trim();
+            if (!raw) {
+                if (!silent) showToast('Masukkan konfigurasi JSON Firebase terlebih dahulu.');
+                return;
+            }
+            try {
+                const cfg = JSON.parse(raw);
+                const sdk = window.FirebaseSDK;
+                if (!sdk) return;
+
+                const app = sdk.initializeApp(cfg, 'pixelplay-sync-' + Date.now());
+                const auth = sdk.getAuth(app);
+                await sdk.signInAnonymously(auth);
+
+                cloudDb = sdk.getFirestore(app);
+                cloudDocRef = sdk.doc(cloudDb, 'pixelplay_shared', 'live_schedule');
+
+                if (unsubscribeCloud) unsubscribeCloud();
+                unsubscribeCloud = sdk.onSnapshot(cloudDocRef, (snap) => {
+                    if (snap.exists()) {
+                        const data = snap.data();
+                        if (Array.isArray(data.bookings)) appState.bookings = data.bookings;
+                        if (data.archivedHistoryByDate && typeof data.archivedHistoryByDate === 'object') {
+                            appState.archivedHistoryByDate = data.archivedHistoryByDate;
+                        }
+                        syncAllBookingsToArchive(appState.bookings);
+                        if (data.fullRooms) appState.fullRooms = data.fullRooms;
+                        if (Array.isArray(data.foodMenus)) appState.foodMenus = data.foodMenus;
+                        persistData(true);
+                        renderAllViews();
+                    } else {
+                        persistData(false);
+                    }
+                });
+
+                localStorage.setItem('pixelplay_fb_config', raw);
+                document.getElementById('fb-conn-badge').textContent = 'Terhubung Real-Time';
+                document.getElementById('fb-conn-badge').className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-600 text-white';
+                document.getElementById('sync-status-label').textContent = 'Cloud Live Sync';
+                if (!silent) {
+                    closeModal('modal-sync');
+                    showToast('Berhasil terhubung ke Cloud Real-Time Sync!');
+                }
+            } catch (e) {
+                console.error(e);
+                if (!silent) showToast('Format JSON Firebase tidak valid.');
+            }
+        }
+
+        function disconnectFirebaseCloud() {
+            if (unsubscribeCloud) unsubscribeCloud();
+            cloudDb = null;
+            cloudDocRef = null;
+            localStorage.removeItem('pixelplay_fb_config');
+            document.getElementById('fb-conn-badge').textContent = 'Belum Terhubung';
+            document.getElementById('fb-conn-badge').className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-700';
+            document.getElementById('sync-status-label').textContent = 'Local + Tab Sync';
+            showToast('Koneksi Cloud diputus.');
+        }
+
+        function exportSyncCode() {
+            const payload = JSON.stringify({
+                bookings: appState.bookings,
+                archivedHistoryByDate: appState.archivedHistoryByDate,
+                fullRooms: appState.fullRooms,
+                foodMenus: appState.foodMenus
+            });
+            const encoded = btoa(unescape(encodeURIComponent(payload)));
+            const ta = document.createElement('textarea');
+            ta.value = encoded;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            showToast('Kode Sync disalin! Tempel di perangkat lain.');
+        }
+
+        function importSyncCode() {
+            const code = document.getElementById('input-import-code').value.trim();
+            if (!code) return showToast('Tempel kode sync terlebih dahulu.');
+            try {
+                const decoded = decodeURIComponent(escape(atob(code)));
+                const parsed = JSON.parse(decoded);
+                if (Array.isArray(parsed.bookings)) appState.bookings = parsed.bookings;
+                if (parsed.archivedHistoryByDate && typeof parsed.archivedHistoryByDate === 'object') {
+                    appState.archivedHistoryByDate = parsed.archivedHistoryByDate;
+                }
+                syncAllBookingsToArchive(appState.bookings);
+                if (parsed.fullRooms) appState.fullRooms = parsed.fullRooms;
+                if (Array.isArray(parsed.foodMenus)) appState.foodMenus = parsed.foodMenus;
+                persistData();
+                renderAllViews();
+                document.getElementById('input-import-code').value = '';
+                closeModal('modal-sync');
+                showToast('Data jadwal dari perangkat lain berhasil dimuat!');
+            } catch (e) {
+                showToast('Kode sync tidak valid atau rusak.');
+            }
+        }
+
+        // =========================================================================
+        // 12. UTILITAS FORMATTER & TOAST
+        // =========================================================================
+        function toISODate(dObj) {
+            const y = dObj.getFullYear();
+            const m = String(dObj.getMonth() + 1).padStart(2, '0');
+            const d = String(dObj.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function formatReadableDate(iso) {
+            if (!iso) return '-';
+            const [y, m, d] = iso.split('-').map(Number);
+            const dt = new Date(y, m - 1, d);
+            return `${DAYS_ID[dt.getDay()]}, ${d} ${MONTHS_ID[m - 1]} ${y}`;
+        }
+
+        function formatIDR(amount) {
+            return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(amount);
+        }
+
+        let toastTimeout;
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-text').textContent = message;
+            toast.classList.remove('translate-y-24', 'opacity-0');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('translate-y-24', 'opacity-0');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
